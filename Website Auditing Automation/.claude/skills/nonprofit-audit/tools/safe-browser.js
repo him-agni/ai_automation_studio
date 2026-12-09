@@ -458,7 +458,7 @@ async function cmdInventory() {
   const b = await openBrowser(); const ctx = await newCtx(b);
   const get = async (u) => { const r = await ctx.request.get(u, { maxRedirects: 5, timeout: 30000, failOnStatusCode: false }).catch(() => null); await new Promise((s) => setTimeout(s, 300)); return r && r.ok() ? (await r.text()).slice(0, 5e6) : null; };
   const found = new Map(); // page address -> sitemap label (or null)
-  const keep = (u, label) => { try { const x = new URL(u.trim()); x.hash = ''; x.search = ''; if (x.hostname.replace(/^www\./, '') !== host || !/^https?:$/.test(x.protocol)) return;
+  const keep = (u, label) => { try { const x = new URL(u.trim().replace(/[),.;:!?\]]+$/, '')); x.hash = ''; x.search = ''; if (x.hostname.replace(/^www\./, '') !== host || !/^https?:$/.test(x.protocol)) return;
     if (/\.(pdf|docx?|xlsx?|pptx?|jpe?g|png|gif|webp|svg|mp4|mp3|zip|xml|ics|txt|css|js)$/i.test(x.pathname) || /\/(wp-admin|wp-json|wp-content|wp-includes|feed|xmlrpc)/i.test(x.pathname)) return;
     // Never sample shopping, account or login pages, nor author pages (their addresses carry people's user names).
     if (/\/(cart|checkout|basket|account|my-account|login|log-in|signin|sign-in|signup|sign-up|register|wp-login\.php|author|members?)(\/|$)/i.test(x.pathname)) return;
@@ -482,14 +482,16 @@ async function cmdInventory() {
   await b.close();
   const scan = path.join(OUT, 'scanner.json'); if (fs.existsSync(scan)) for (const m of fs.readFileSync(scan, 'utf8').matchAll(/https?:\/\/[^\s"'<>\\]+/g)) keep(m[0], null);
   // Group by page type: the sitemap's name when the site splits its sitemap by type, otherwise the address pattern.
-  const typeOf = (u, label) => { if (label) return `sitemap: ${label}`; const s = new URL(u).pathname.split('/').filter(Boolean);
+  // Patterns are read relative to where the site starts (a free Wix site lives under a path such as /name).
+  const basePath = new URL(url).pathname.replace(/\/$/, '');
+  const typeOf = (u, label) => { if (label) return `sitemap: ${label}`; const pn = new URL(u).pathname; const s = (basePath && pn.startsWith(basePath + '/') ? pn.slice(basePath.length) : pn).split('/').filter(Boolean);
     return s.length === 1 ? 'top-level page' : /^(19|20)\d{2}$/.test(s[0]) ? 'dated post' : `/${s[0]}/… (${s.length} levels)`; };
   const norm = (u) => { try { const x = new URL(u); x.hash = ''; x.search = ''; return x.href.replace(/\/$/, ''); } catch { return u; } };
   const kpFile = path.join(OUT, 'key-pages.json'); const kp = fs.existsSync(kpFile) ? JSON.parse(fs.readFileSync(kpFile, 'utf8')) : {};
   const covered = new Set([...Object.values(kp.keyPages || {}), ...(kp.menuPages || [])].filter(Boolean).map(norm));
   const groups = {}; let skippedByRobots = 0;
   for (const [u, label] of found) {
-    if (new URL(u).pathname === '/') continue;
+    if (new URL(u).pathname === '/' || norm(u) === norm(url)) continue; // the start page is a key page
     const t = typeOf(u, label); const g = (groups[t] = groups[t] || { type: t, pages: 0, allowed: [] }); g.pages++;
     if (robotsAllows(rules, u)) g.allowed.push(u); else skippedByRobots++;
   }
