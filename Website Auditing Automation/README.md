@@ -17,8 +17,12 @@ Details: [safety.md](.claude/skills/nonprofit-audit/references/safety.md).
    - Claude Code (see Anthropic's Claude Code documentation).
 
    Microsoft Edge comes with Windows.
-2. Get the project: `git clone <repository address>` (ask the project owner for access).
-3. Open **Git Bash** in the project folder, then run:
+2. Get the project (ask the project owner for access to the private repository):
+   ```
+   git clone https://github.com/him-agni/ai_automation_studio.git
+   ```
+   The audit is in the `Website Auditing Automation` folder of the repository. That folder is the **audit folder** used below.
+3. Open **Git Bash** in the audit folder, then run:
    ```
    cd .claude/skills/nonprofit-audit/tools
    npm install
@@ -30,10 +34,10 @@ Details: [safety.md](.claude/skills/nonprofit-audit/references/safety.md).
    - `npm install -g squirrelscan` adds a site-wide scanner;
    - a free Google API key for PageSpeed Insights, saved with `setx PSI_API_KEY "<your key>"` (then open a new terminal), gives real-visitor speed data.
 
-**Updates:** run `git pull` in the project folder, then `npm install` in the tools folder.
+**Updates:** run `git pull`, then `npm install` in the tools folder.
 
 ## Run an audit
-1. Open Claude Code in the project folder.
+1. Open Claude Code in the `Website Auditing Automation` folder, not the repository's top folder: the audit skill and its settings live here.
 2. Type `/nonprofit-audit https://example.org`.
 
 | Phase | What happens | Your time |
