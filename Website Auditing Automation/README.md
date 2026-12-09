@@ -43,7 +43,7 @@ Details: [safety.md](.claude/skills/nonprofit-audit/references/safety.md).
 | Phase | What happens | Your time |
 |---|---|---|
 | 1. Set up | Safety self-test, finds the key pages, writes `key-pages.json` | Answer 3 questions: address, permission, services |
-| 2. Collect | One `collect` command: screenshots, accessibility, speed, links, forms (fake data only), page-type sample, software versions | None (about 30 to 60 min) |
+| 2. Collect | One `collect` command: screenshots, accessibility, speed, links, forms (fake data only), page-type sample, software versions | None (about 20 min for a small site, about an hour for a large one) |
 | 3. Decide | Tool results, AI drafts, findings, review checklist | None |
 | 4. Review (optional) | You or a volunteer agree or change each finding in `review-checklist.md` | About 30 to 40 min, or skip |
 | 5. Report | `report.md`: top fixes, other items, what was not tested | Read it |

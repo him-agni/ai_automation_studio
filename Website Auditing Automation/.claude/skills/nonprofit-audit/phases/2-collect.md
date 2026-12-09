@@ -6,7 +6,7 @@ One command collects all the evidence. From the skill's `tools/` folder:
 node safe-browser.js collect --out <audit folder>
 ```
 
-It takes about 30 to 60 minutes, so run it **in the background** and wait until it finishes. It:
+It takes about 20 minutes for a small site and about an hour for a large one, so run it **in the background** and wait until it finishes. It:
 - runs the self-test first, and collects nothing unless it prints `SAFETY LOCK OK`;
 - runs every row in the table below for the pages in `key-pages.json`, each through `safe-browser.js`, so every visit stays behind the safety lock;
 - saves screenshots to `evidence/` and data to `data/`;

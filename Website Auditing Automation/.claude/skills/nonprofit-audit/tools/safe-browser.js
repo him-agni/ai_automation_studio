@@ -458,7 +458,7 @@ async function cmdInventory() {
   const b = await openBrowser(); const ctx = await newCtx(b);
   const get = async (u) => { const r = await ctx.request.get(u, { maxRedirects: 5, timeout: 30000, failOnStatusCode: false }).catch(() => null); await new Promise((s) => setTimeout(s, 300)); return r && r.ok() ? (await r.text()).slice(0, 5e6) : null; };
   const found = new Map(); // page address -> sitemap label (or null)
-  const keep = (u, label) => { try { const x = new URL(u.trim().replace(/[),.;:!?\]]+$/, '')); x.hash = ''; x.search = ''; if (x.hostname.replace(/^www\./, '') !== host || !/^https?:$/.test(x.protocol)) return;
+  const keep = (u, label) => { try { const x = new URL(u.trim().replace(/[),.;:!?\]]+$/, '')); x.hash = ''; if (x.protocol === 'http:' && url.startsWith('https:')) x.protocol = 'https:'; x.search = ''; if (x.hostname.replace(/^www\./, '') !== host || !/^https?:$/.test(x.protocol)) return;
     if (/\.(pdf|docx?|xlsx?|pptx?|jpe?g|png|gif|webp|svg|mp4|mp3|zip|xml|ics|txt|css|js)$/i.test(x.pathname) || /\/(wp-admin|wp-json|wp-content|wp-includes|feed|xmlrpc)/i.test(x.pathname)) return;
     // Never sample shopping, account or login pages, nor author pages (their addresses carry people's user names).
     if (/\/(cart|checkout|basket|account|my-account|login|log-in|signin|sign-in|signup|sign-up|register|wp-login\.php|author|members?)(\/|$)/i.test(x.pathname)) return;
@@ -488,7 +488,7 @@ async function cmdInventory() {
     return s.length === 1 ? 'top-level page' : /^(19|20)\d{2}$/.test(s[0]) ? 'dated post' : `/${s[0]}/… (${s.length} levels)`; };
   const norm = (u) => { try { const x = new URL(u); x.hash = ''; x.search = ''; return x.href.replace(/\/$/, ''); } catch { return u; } };
   const kpFile = path.join(OUT, 'key-pages.json'); const kp = fs.existsSync(kpFile) ? JSON.parse(fs.readFileSync(kpFile, 'utf8')) : {};
-  const covered = new Set([...Object.values(kp.keyPages || {}), ...(kp.menuPages || [])].filter(Boolean).map(norm));
+  const covered = new Set([...Object.values(kp.keyPages || {}), ...(kp.menuPages || []), ...(kp.eventPages || [])].filter(Boolean).map(norm));
   const groups = {}; let skippedByRobots = 0;
   for (const [u, label] of found) {
     if (new URL(u).pathname === '/' || norm(u) === norm(url)) continue; // the start page is a key page
@@ -591,7 +591,8 @@ async function cmdCollect() {
       const nm = `event_${++n}`; await run(18, ['page', u, '--name', nm]);
       let links = []; try { links = JSON.parse(fs.readFileSync(path.join(OUT, 'data', `${nm}-page-desktop.json`), 'utf8')).links || []; } catch {}
       const cal = links.find((l) => /\.ics(\?|$)|[?&](ical|outlook-ical)=|format=ical/i.test(l));
-      if (cal && ics < 3) await run(18, ['fetch', cal, '--name', `ics_${++ics}`]);
+      // webcal:// is a calendar file served over the web; fetch it as https.
+      if (cal && ics < 3) await run(18, ['fetch', cal.replace(/^webcal:\/\//i, 'https://'), '--name', `ics_${++ics}`]);
     }
     if (!n) log(18, 'event pages', 'skipped: no event pages listed');
   }
