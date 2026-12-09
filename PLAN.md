@@ -1,0 +1,39 @@
+# Build plan: Website audit
+
+**Goal:** you or a volunteer type `/nonprofit-audit <url>` in Claude Code on Windows. Scripts do the measuring in one step, Claude does the judging, a person can review, and the result is a report with the top fixes. Nothing is ever submitted.
+
+**Sites:** we find nonprofit sites on Google and audit them without the organization's permission. So every request must look like a normal visitor reading pages, and no form is ever submitted anywhere.
+
+## Where we are now
+| Part | Status |
+|---|---|
+| Phases 1–6, tests, scoring, drafting rules | Done |
+| `safe-browser.js` (safety lock, all measuring commands) | Done |
+| Validator and review checklist | Done |
+| Phase 2: Claude runs 19 commands one by one | Works, but done by hand |
+| Coverage: key pages and menu pages only | To extend |
+| Upkeep and content checks | Missing |
+| Permission question, git repo, setup steps for volunteers | Missing |
+
+## What to build
+1. **Git repo:** private GitHub repo, with a `.gitignore` that keeps out `audits/`, `node_modules/`, `tools/evidence/` and `tools/data/`.
+2. **`collect` command:** phase 1 saves Claude's page choices to `key-pages.json`. `collect` runs the self-test (and stops unless it prints `SAFETY LOCK OK`), then every phase 2 command through `safe-browser.js`, and writes the collection log.
+3. **Page-type sampling, inside `collect`:** list pages from the sitemap and the menu (plus squirrelscan if installed), skip pages `robots.txt` asks tools to avoid, check one page per type, at most 15 types. The results feed existing tests C25b, C30a, C39a, C42a and C46b.
+4. **Three new Tool tests:**
+
+| ID | Test | Rule |
+|---|---|---|
+| C55a | Software up to date | Any old version: Issue 4. Up to date: Pass 5. Version unknown: Not verified. Wix and Squarespace: Not applicable (the platform updates itself). Add "This is not a security review." Errors caused by the software are scored in C39a. |
+| C56a | Content is current | Copyright year older than last year, or no news post in 6 months: Issue 4. |
+| C56b | Easy to read | Main text grade 9 or lower: Pass 5. Grades 10 to 12: Pass 4. Above 12: Issue 3. English only. |
+
+5. **Safety and permission:**
+   - Phase 1 asks "Permission from the organization: yes / no". No means a practice audit: the report stays in the audit folder.
+   - The visible-browser retry for robot checks only with permission; otherwise the test goes to a person.
+   - Both rules go in `references/safety.md`.
+6. **Keep the docs in step:** add the new tests to `checklist.md`, `scoring.md` and `templates/test-log.csv`; the validator counts the template's rows; remove "85", "v2" and the per-type counts everywhere; rewrite phases 1 and 2.
+7. **Setup steps for Windows volunteers, in the README:** install Node, Chrome, Git for Windows and Claude Code; clone; `npm install`; self-test; run an audit; share the report only. Add a shared `.claude/settings.json` so the audit's commands don't ask for permission each time.
+8. **Test:** pick 3 nonprofit sites from Google (one each on WordPress, Wix and Squarespace), run full practice audits, and check that each report passes QA.
+
+## Not in this plan
+The other agent's layout; n8n or Zapier; separate prioritizer and fixer agents; pull requests to a site's code; checking versions against a vulnerability database; a check for pages with very little text.

@@ -1,0 +1,12 @@
+# Audit folders hold screenshots that can show personal data. Never commit them.
+audits/
+
+# Installed packages
+node_modules/
+
+# Output from running tools without --out
+.claude/skills/nonprofit-audit/tools/evidence/
+.claude/skills/nonprofit-audit/tools/data/
+
+# Personal Claude Code settings
+.claude/settings.local.json
