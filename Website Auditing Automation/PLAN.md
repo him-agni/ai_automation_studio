@@ -37,3 +37,9 @@
 
 ## Not in this plan
 The other agent's layout; n8n or Zapier; separate prioritizer and fixer agents; pull requests to a site's code; checking versions against a vulnerability database; a check for pages with very little text.
+
+## Status (2026-12-09)
+- Steps 1 to 7: built, committed and pushed.
+- Step 8: `collect` ran on three practice sites: a free Wix site (19 min), a WordPress site (60 min) and a Squarespace site (13 min). Bugs it found were fixed: sampling addresses, webcal calendar links, http duplicates, Divi reading text, WordPress-bundled libraries.
+- Still to do: phases 3 to 5 on the practice audits, run as a volunteer would (new Claude Code session in this folder, `/nonprofit-audit`), and check each report passes QA.
+- Known: PageSpeed real-visitor data (C37a) hits the daily limit without `PSI_API_KEY`.
