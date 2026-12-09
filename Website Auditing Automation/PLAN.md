@@ -25,7 +25,7 @@
 |---|---|---|
 | C55a | Software up to date | Any old version: Issue 4. Up to date: Pass 5. Version unknown: Not verified. Wix and Squarespace: Not applicable (the platform updates itself). Add "This is not a security review." Errors caused by the software are scored in C39a. |
 | C56a | Content is current | Copyright year older than last year, or no news post in 6 months: Issue 4. |
-| C56b | Easy to read | Main text grade 9 or lower: Pass 5. Grades 10 to 12: Pass 4. Above 12: Issue 3. English only. |
+| C56b | Easy to read | Main text grade 9 or lower: Pass 5. Above 9, up to 12: Pass 4. Above 12: Issue 3. English only. |
 
 5. **Safety and permission:**
    - Phase 1 asks "Permission from the organization: yes / no". No means a practice audit: the report stays in the audit folder.
@@ -41,5 +41,6 @@ The other agent's layout; n8n or Zapier; separate prioritizer and fixer agents; 
 ## Status (2026-12-09)
 - Steps 1 to 7: built, committed and pushed.
 - Step 8: `collect` ran on three practice sites: a free Wix site (19 min), a WordPress site (60 min) and a Squarespace site (13 min). Bugs it found were fixed: sampling addresses, webcal calendar links, http duplicates, Divi reading text, WordPress-bundled libraries.
-- Still to do: phases 3 to 5 on the practice audits, run as a volunteer would (new Claude Code session in this folder, `/nonprofit-audit`), and check each report passes QA.
+- Full audit, phases 1 to 5, on the free Wix site: collect 9 min, test log passed the validator, report passed QA (review skipped). Fixed on the way: home link and http check on sites under a path, street addresses, the C56b grade gap, C38a with no Donate button, and how the report treats unreviewed AI drafts and tool passes.
+- Still to do: full audits of the WordPress and Squarespace sites.
 - Known: PageSpeed real-visitor data (C37a) hits the daily limit without `PSI_API_KEY`.

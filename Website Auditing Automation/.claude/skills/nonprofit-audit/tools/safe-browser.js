@@ -127,7 +127,7 @@ const FACTS = () => {
     headings: [...document.querySelectorAll('h1,h2,h3')].filter(vis).map((h) => `${h.tagName}: ${h.innerText.trim().slice(0, 70)}`).slice(0, 25),
     sidewaysScrollPx: document.documentElement.scrollWidth - cw,
     menuLinks: menu.filter(vis).map((a) => (a.innerText || a.getAttribute('aria-label') || '').trim()).filter(Boolean).slice(0, 40), menuLinksInCode: menu.length,
-    homeLink: [...document.querySelectorAll('a[href]')].some((a) => { try { const u = new URL(a.href); return u.origin === location.origin && u.pathname === '/'; } catch { return false; } }),
+    homeLink: (() => { const sitePath = /\.wixsite\.com$/.test(location.hostname) ? '/' + (location.pathname.split('/')[1] || '') : ''; return [...document.querySelectorAll('a[href]')].some((a) => { try { const u = new URL(a.href); return u.origin === location.origin && (u.pathname === '/' || (sitePath && u.pathname.replace(/\/$/, '') === sitePath) || /^home$/i.test((a.innerText || '').trim())); } catch { return false; } }); })(), // a free Wix site's home is /<site>
     donate: { visible: donate.filter(vis).length, inFirstScreen: donate.filter((a) => vis(a) && a.getBoundingClientRect().top < innerHeight).length, inCode: donate.length, targets: [...new Set(donate.map((a) => a.getAttribute('href')).filter(Boolean))].slice(0, 5) },
     images: { count: imgs.length, noAlt: imgs.filter((i) => i.getAttribute('alt') === null).length, emptyAlt: imgs.filter((i) => i.getAttribute('alt') === '').length, fileNameAlt: imgs.map((i) => i.getAttribute('alt') || '').filter((a) => /(img_|dsc|screenshot|\.(jpe?g|png))/i.test(a)).slice(0, 5) },
     videos: [...document.querySelectorAll('video, iframe[src*="youtube"], iframe[src*="vimeo"]')].map((v) => ({ src: (v.currentSrc || v.src || '').slice(0, 80), captions: v.tagName === 'VIDEO' ? v.querySelectorAll('track').length : 'check on player' })),
@@ -138,7 +138,7 @@ const FACTS = () => {
     documents: [...document.querySelectorAll('a[href]')].filter((a) => /\.(pdf|docx?)(\?|$)/i.test(a.href)).map((a) => a.href).slice(0, 10),
     privacyLinks: [...new Set([...document.querySelectorAll('a[href]')].filter((a) => /privacy/i.test(a.innerText + a.href)).map((a) => a.href))],
     cookieBanner: [...document.querySelectorAll('div,section,aside')].filter((d) => vis(d) && /cookie/i.test(d.innerText || '') && (d.innerText || '').length < 800 && /(accept|reject|decline|manage)/i.test(d.innerText || '')).map((d) => d.innerText.replace(/\s+/g, ' ').slice(0, 160))[0] || null,
-    contactShown: { emails: (text.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}/g) || []).length, mailtoLinks: document.querySelectorAll('a[href^="mailto:"]').length, phones: (text.match(/\(?\b\d{3}\)?[-.\s]\d{3}[-.\s]\d{4}\b/g) || []).length, telLinks: document.querySelectorAll('a[href^="tel:"]').length, poBoxOrStreet: (text.match(/P\.?\s?O\.?\s?Box\s+\d+|\d{1,5}\s+[A-Z][a-z]+\s(St|Street|Rd|Road|Ave|Avenue|Blvd|Dr|Drive|Way)\b/g) || []).length },
+    contactShown: { emails: (text.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}/g) || []).length, mailtoLinks: document.querySelectorAll('a[href^="mailto:"]').length, phones: (text.match(/\(?\b\d{3}\)?[-.\s]\d{3}[-.\s]\d{4}\b/g) || []).length, telLinks: document.querySelectorAll('a[href^="tel:"]').length, poBoxOrStreet: (text.match(/P\.?\s?O\.?\s?Box\s+\d+|\d{1,5}\s+(?:[A-Z][a-z]+\s){1,3}(St|Street|Rd|Road|Ave|Avenue|Blvd|Dr|Drive|Way|Hwy|Highway|Ln|Lane|Ct|Court|Pkwy|Parkway|Pl|Place|Cir|Circle|Pike|Trail)\b/g) || []).length },
     placeholderText: ph ? text.substr(Math.max(0, ph.index - 40), 120).replace(/\s+/g, ' ') : null,
     urgentHelpWords: /\b(911|988|emergency|crisis|hotline|urgent)\b/i.test(text),
     platformClues: (() => { const h = document.documentElement.outerHTML; const gen = [...document.querySelectorAll('meta[name="generator"]')].map((m) => m.content).join(' ');
@@ -562,7 +562,7 @@ async function cmdCollect() {
     if (!(kp.menuPages || []).length) log(4, 'menu pages', 'skipped: no menu pages listed');
   }
   if (want(5)) await run(5, ['page', base + '/this-page-does-not-exist-audit-check/', '--name', 'missing_page']);
-  if (want(6)) await run(6, ['page', `http://${new URL(K.home).host}/`, '--name', 'http_home']);
+  if (want(6)) await run(6, ['page', base.replace(/^https:/, 'http:') + '/', '--name', 'http_home']);
   if (want(7)) { for (const [k, u] of pages(KEYS)) await run(7, ['axe', u, '--name', k]); for (const [k, u] of pages(['home', 'donate', 'contact'])) await run(7, ['axe', u, '--vp', 'phone', '--name', k]); }
   if (want(8)) { const ks = ['home', 'contact', 'volunteer']; for (const [k, u] of pages(ks)) await run(8, ['keyboard', u, '--name', k]); skipMissing(8, ks, 'keyboard'); }
   if (want(9)) for (const vp of ['phone', 'tablet']) await run(9, ['menu', K.home, '--vp', vp, '--name', 'home']);

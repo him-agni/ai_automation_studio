@@ -38,7 +38,7 @@ How to treat them:
 - Finding, Verification = Candidate or blank: needs checking.
 - Finding, Verification = False alarm: dismissed.
 - Test result Issue with no Findings row for the same Test ID: needs checking. Add the note "Marked Issue in Test Log; no finding recorded". If a finding filed under a different Test ID clearly describes the same problem on the same page, link the row to that finding instead and add the note "Covered by LOG-F<Row> under a different Test ID". List these rows under "Audit data to fix" so the auditor can add the Test ID to the finding.
-- Test result Needs review: needs checking.
+- Test result Needs review with AI draft result Issue: needs checking (through its finding). With AI draft result Pass or Not applicable: coverage gap ("AI draft, not reviewed by a person"), not a problem item.
 - Not verified, Tool error, Out of scope: coverage gaps, not website problems.
 - Pass and Not applicable: not problems.
 - Journey = Blocked: confirm that the website is at fault before calling it a website problem. Without a confirmed finding, put it under needs checking.
@@ -151,8 +151,8 @@ A short list with counts: sources, pages, devices, journeys, scanner limits and 
 Short bullets: missing evidence, row errors, conflicts, unclear inputs, findings needing human confirmation and AI-recorded False alarms to spot-check.
 
 ## 7. Source log (appendix)
-Table: Source ID | Result (F, V or I ID; Closed; Dismissed; Coverage gap; Minor scanner lead; Not a problem (info only); Not a problem (person agreed)) | Reason.
-Use "Not a problem (person agreed)" for reviewer notes and rows where a person agreed with a Pass, Not applicable or Yes journey.
+Table: Source ID | Result (F, V or I ID; Closed; Dismissed; Coverage gap; Minor scanner lead; Not a problem (info only); Not a problem (tool result); Not a problem (person agreed)) | Reason.
+Use "Not a problem (person agreed)" for reviewer notes and rows where a person agreed with a Pass, Not applicable or Yes journey. Use "Not a problem (tool result)" for Tool rows with Pass or Not applicable, and Yes journeys recorded by a tool, that no person reviewed.
 Account for every finding, Issue or Needs review row, journey that is Blocked or Not verified, scanner error or warning rule, and reviewer note item. Sources with the same result and reason may share one row; list every source ID in it. Pass, Not applicable and other coverage rows may be grouped with counts. For a Minor F or V item, write its ID as the result and start the reason with "Minor:" followed by a one-line problem and page. Use "Dismissed" only for a recorded False alarm, and say whether a person or an AI recorded it. Use "Not a problem (info only)" for information-only scanner checks that no other source shows to be a problem.
 
 # Updating a report
