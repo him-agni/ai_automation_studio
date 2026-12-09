@@ -1,6 +1,6 @@
-# Checklist: the 85 tests
+# Checklist: the tests
 
-**Who** says who sets the result (see SKILL.md, "Who decides"). **Collect with** names the `safe-browser.js` command or tool. "Do this" and "Good result" come from the Volunteer Testing Guide v2.
+**Who** says who sets the result (see SKILL.md, "Who decides"). **Collect with** names the `safe-browser.js` command or tool. This file is the one list of tests; `templates/test-log.csv` has one row for each.
 
 ## Donations
 
@@ -68,7 +68,7 @@
 |---|---|---|---|---|---|
 | C24a | Find main tasks | AI draft | `page` on home (menuLinks) | Try to find how to donate, volunteer, get help, see events and make contact, as they apply. | Labels are clear. You do not need to know how the organization is set up. |
 | C25a | Menus and links | Tool | `links` on every key page + squirrelscan broken links | Run a link checker on chosen pages. Open each flagged link on the real page. | Links and buttons go to the correct pages. |
-| C25b | Menus and links | Tool | `page` on every menu destination (menuLinks, homeLink) | Open every menu level. Check different page types, such as events and blog posts. | Menus work. Each page offers a clear way to continue or go home. |
+| C25b | Menus and links | Tool | `page` on every menu destination and every sampled page (menuLinks, homeLink) | Open every menu level. Check different page types, such as events and blog posts. | Menus work. Each page offers a clear way to continue or go home. |
 | C25c | Menus and links | Tool | `page` on <site>/this-page-does-not-exist-audit-check/ | Visit a web address that does not exist on the site. | The error page helps visitors find their way back. |
 | C26a | Site search | AI draft | `page` on home (search box?) and <site>/?s=<term> for a program name, a common word, a misspelling, nonsense | If there is a search box, try a program name, a common word, a spelling mistake and nonsense text. | Results are useful, or the page helps the visitor try again. |
 
@@ -82,12 +82,14 @@
 | C28b | Correct, useful content | AI draft | `page` documents + `fetch` each; language options | Open key documents. Check the language and any offered translations. | Documents open. Wording is plain. Main tasks still work in translated pages. |
 | C29a | Trust and proof | AI draft | `page` on about, team, donate | Look for organization identity, contact details, leaders and relevant reports. | Details are easy to find and match each other. |
 | C29b | Trust and proof | AI draft | `page` on donate and home (claims) | Check whether major claims have a source or other support. | Important claims have support. |
+| C56a | Content is current | Tool | `page` content.copyrightYear on home, content.newestDate on news | Check the footer copyright year and the date of the newest news post. | The copyright year is this year or last year, and the newest news post is under 6 months old. |
+| C56b | Easy to read | Tool | `page` content.reading on key pages | Measure the reading level of the main text on key pages. | Main text reads at grade 9 or lower. This is an estimate, for English text only. |
 
 ## Phones and browsers
 
 | ID | Check | Who | Collect with | Do this | Good result |
 |---|---|---|---|---|---|
-| C30a | Different screen sizes | Tool | `page` on key pages at desktop, tablet, phone (sidewaysScrollPx) | Check chosen pages at phone, tablet and computer widths. | Nothing is cut off. No unwanted sideways scrolling. |
+| C30a | Different screen sizes | Tool | `page` on key pages at desktop, tablet, phone, and sampled pages at desktop and phone (sidewaysScrollPx) | Check chosen pages at phone, tablet and computer widths. | Nothing is cut off. No unwanted sideways scrolling. |
 | C30b | Different screen sizes | Tool | `menu` at phone and tablet | Use menus, forms, calendars and pop-ups at each width. Do not submit. | Controls open, close and can be used. |
 | C31a | Real phone | Volunteer | Real phone: touch, keyboard covering fields, fixed bars | On a real phone, use touch. Open the keyboard on forms. Check banners and fixed bars. | Fields, messages and buttons can be reached and are not covered. |
 | C32a | Other browsers | Tool | `page` with `--browser firefox` and `--browser msedge` on 4 key pages | Repeat the main tasks, up to the final step, in the browsers listed in Intake. | Tasks work the same way. Record whether each device was real or simulated. |
@@ -116,14 +118,14 @@
 
 | ID | Check | Who | Collect with | Do this | Good result |
 |---|---|---|---|---|---|
-| C39a | Errors and resources | Tool | `page` errors on key pages | Open chosen pages fresh and check browser errors before running other tests. | No errors affect a visitor's task. |
+| C39a | Errors and resources | Tool | `page` errors on key pages and sampled pages | Open chosen pages fresh and check browser errors before running other tests. | No errors affect a visitor's task. |
 | C39b | Errors and resources | Tool | `links` outside links + documents + `page` placeholderText | Open documents, embedded tools, maps and links to outside forms. | They load and lead to the correct place. |
 
 ## Search and AI visibility
 
 | ID | Check | Who | Collect with | Do this | Good result |
 |---|---|---|---|---|---|
-| C42a | Search basics | Tool | `page` title, metaDescription | Check page titles and descriptions. | Important pages have clear, suitable titles and descriptions. |
+| C42a | Search basics | Tool | `page` title, metaDescription on key pages and sampled pages | Check page titles and descriptions. | Important pages have clear, suitable titles and descriptions. |
 | C42b | Search basics | Tool | `fetch` robots.txt and sitemap; squirrelscan sitemap-4xx, noindex; `page` canonical | Check preferred-page (canonical) tags, robots rules and the sitemap. | They do not block or confuse pages meant for the public. |
 | C42c | Search basics | Tool | `page` status of key pages + `links` broken | Check page status codes and links between pages. | Important pages load and are linked from the site. |
 | C42d | Search basics | Tool | Lighthouse SEO audits | Run Lighthouse SEO. Check each reported problem. | No confirmed problems remain. A high score alone is not enough. |
@@ -139,7 +141,7 @@
 | C45c | Data, consent and privacy | AI draft | `forms` consent fields + `page` cookieBanner | Read consent choices, such as photo or publicity consent. Try cookie choices if offered. Do not submit forms. | Optional consent is clearly optional and separate. Cookie choices behave as described. |
 | C45d | Data, consent and privacy | AI draft | `forms` child-related fields | Check whether forms collect information about children. | The need, parent or guardian wording and publicity choices are clear. Flag concerns for the organization to review. This is not a legal decision. |
 | C46a | Visible security behavior | Tool | `page` (https, insecureRequests, headers) + `page http://<site>/` redirect | Check for a secure connection (HTTPS) and mixed secure and insecure content. Only browse. Do not try to break in. | Pages use a secure connection without insecure content. |
-| C46b | Visible security behavior | Tool | `page` emailLikeUrls + scan squirrelscan URL list | Check cookies, web addresses and network requests during normal browsing. | You see no unnecessary sharing of personal data and no exposed secrets. |
+| C46b | Visible security behavior | Tool | `page` emailLikeUrls on key pages and sampled pages + squirrelscan URL list | Check cookies, web addresses and network requests during normal browsing. | You see no unnecessary sharing of personal data and no exposed secrets. |
 | C47a | Private security controls | Private | Account access | With access, review user permissions and account protection. | Only the right people have access, with suitable protection. |
 | C47b | Private security controls | Private | Data handling records | Review who receives data, how long it is kept, how it is deleted and how software is updated. | There is evidence of clear controls. This is not a legal or security certificate. |
 
@@ -160,6 +162,7 @@
 | C52a | Backups and alerts | Private | Backups and alerts | With permission, review monitoring and backup or restore records. Do not restore over the live site. | There is evidence the site can be recovered, and a named person responds. A backup file alone is not proof. |
 | C53a | Handover and future changes | Private | Handover | Check content owners, instructions, repeat costs and platform limits. | Staff or volunteers can keep the site up to date. |
 | C53b | Handover and future changes | Private | Change planning | Check how larger changes are planned and undone. | Large changes list what they depend on and how to go back. |
+| C55a | Software up to date | Tool | `versions` on home | Find the versions of the platform, theme, plugins and script libraries the pages load, and compare them with the latest releases. | The site runs current versions. This is not a security review. |
 
 ## Visual review
 

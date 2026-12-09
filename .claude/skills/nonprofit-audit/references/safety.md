@@ -9,16 +9,23 @@ The audit tests a live website that real people depend on. It must never send an
 - **Proof:** `selftest` attempts 7 kinds of submission on a local test page; the test page must receive none.
 
 ## Rules for you
-1. Run `selftest` at the start of each session. If it does not print `SAFETY LOCK OK`, stop and tell the user. Do not audit.
+1. Run `selftest` at the start of each session. If it does not print `SAFETY LOCK OK`, stop and tell the user. Do not audit. (`collect` runs it too and collects nothing if it fails.)
 2. All page visits go through `safe-browser.js`. Lighthouse (`lh`) and squirrelscan only load pages, so they are allowed.
 3. Do not use Claude in Chrome, the built-in browser, computer use, or WebFetch/curl on the audited site. WebFetch is allowed only for official help documentation in phase 6.
 4. Keep link checks small and slow (the tool already pauses between requests). Run squirrelscan with `--offline` and its default passive probing. Never run its `--probe aggressive` or `--pentest` options, even if its output suggests them.
-5. **Robot checks:** if `firstscreen` reports `robotCheck: true`, you may retry once with `--visible`; that opens a Chrome window on the user's screen, still locked. Tell the user before you do. If it still fails, make the test a Volunteer check.
+5. **Robot checks:** a robot check is the site asking automated visitors to stay out. Only when the organization gave permission may you retry once with `firstscreen --visible`; that opens a Chrome window on the user's screen, still locked. Tell the user before you do. Without permission, or if it still fails, make the test a Volunteer check.
 6. Stop and ask the user when:
    - the site needs a login;
    - a page warns about data loss;
    - the site asks you to agree to terms;
    - you are unsure whether an action could send something.
+
+## Practice audits (no permission)
+Most audits are on nonprofit sites found online, done without the organization's permission. Phase 1 records `Permission: no (practice audit)`.
+- Visit only public pages, as a normal visitor would. The safety lock works the same way with or without permission: nothing is ever submitted.
+- No visible-browser retry for robot checks (rule 5).
+- The page-type sample skips pages that the site's robots.txt asks tools not to visit, and never opens shopping, account, login or author pages.
+- The report stays in the audit folder. Do not send or publish it; whether to share it with the organization is the user's decision.
 
 ## Privacy in everything you write
 - Never copy people's names, email addresses, phone numbers, user names or form entries into the test log, findings, review checklist or report. Write `[removed]`, including inside web addresses (for example `/author/[removed]/`).

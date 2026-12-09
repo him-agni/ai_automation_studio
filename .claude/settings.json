@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node safe-browser.js *)",
+      "Bash(node .claude/skills/nonprofit-audit/tools/safe-browser.js *)",
+      "Bash(npm install)",
+      "Bash(npx playwright install firefox)",
+      "Bash(squirrel *)"
+    ]
+  }
+}

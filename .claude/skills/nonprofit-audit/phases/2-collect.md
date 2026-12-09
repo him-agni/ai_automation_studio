@@ -1,33 +1,47 @@
 # Phase 2: Collect evidence
 
-Run each command below from the skill's `tools/` folder with `--out <audit folder>`. Each one prints a short JSON summary and saves screenshots to `evidence/` and full data to `data/`. Read the short summary; open the full data file only when a test needs a detail.
+One command collects all the evidence. From the skill's `tools/` folder:
 
-If a page answers **429 (too many requests)**, the site is asking you to slow down: wait about a minute, then run that one command again.
+```
+node safe-browser.js collect --out <audit folder>
+```
 
-After every command, add a line to the **Collection log** in `audit-state.md`: the command, then `ok`, or the error message. A failure is recorded, not retried endlessly: try once more, then record `Tool error`.
+It takes about 30 to 60 minutes, so run it **in the background** and wait until it finishes. It:
+- runs the self-test first, and collects nothing unless it prints `SAFETY LOCK OK`;
+- runs every row in the table below for the pages in `key-pages.json`, each through `safe-browser.js`, so every visit stays behind the safety lock;
+- saves screenshots to `evidence/` and data to `data/`;
+- writes one line per command to `collection-log.md`: `ok`, `Tool error: <message>` or `skipped: <reason>`. When a site answers 429 (too many requests), it waits a minute and tries once more.
 
-| # | Collect | Command(s) | Feeds tests |
-|---|---|---|---|
-| 1 | Scanner crawl | `squirrel audit <home> --offline -m 100 -f json -o <audit>/scanner.json -y`, then `squirrel report -i <audit>/scanner.json -f llm -o <audit>/scanner_llm.txt` | C25a, C42b, C46b |
-| 2 | Each key page, desktop and phone | `page <url> --vp desktop` and `page <url> --vp phone` | most tests |
-| 3 | Tablet and reflow | `page <url> --vp tablet`, `--vp reflow320`, `--vp zoom200` for home, donate, contact, programs | C30a, C35a |
-| 4 | Every menu destination | `page <url>` for each page on the menu-page list | C25b |
-| 5 | Missing page | `page <site>/this-page-does-not-exist-audit-check/` | C25c |
-| 6 | Insecure address | `page http://<host>/` (check it ends on https) | C46a |
-| 7 | Accessibility scan | `axe <url>` for each key page; `axe <url> --vp phone` for home, donate, contact | C33a, C35a |
-| 8 | Keyboard | `keyboard <url>` for home, contact, volunteer | C34a |
-| 9 | Phone and tablet menu | `menu <home> --vp phone`, `menu <home> --vp tablet` | C30b |
-| 10 | Forms | `forms <url>` for volunteer, contact, programs/help, events and home | C8, C12, C18, C21, C23, C45 |
-| 11 | Links | `links <url>` for each key page | C25a, C39b, C42c |
-| 12 | Robots and sitemap | `fetch <site>/robots.txt`; `fetch` each sitemap it names (or `/sitemap.xml`) | C42b |
-| 13 | Speed | `lh <home> --preset mobile --runs 3`, `lh <home> --preset desktop --runs 3`, then `--runs 1` for donate, contact and programs in both presets | C36a, C36b, C42d |
-| 14 | Real visitors | `psi <home>` | C37a |
-| 15 | Slow connection | `slow <home>`, `slow <donate>` | C38a |
-| 16 | Other browsers | `page <url> --browser firefox --name <page>_firefox` and `--browser msedge --name <page>_edge` for home, donate, contact, programs (the `--name` keeps them from overwriting the Chrome files) | C32a |
-| 17 | Outside forms | `firstscreen <url> --name <what>` for every form that lives on another site: donation, tickets, volunteer application, help referral (look for links to Microsoft Forms, Google Forms, Jotform, Zeffy, Eventbrite in the key pages' `links`). See safety.md before using `--visible`. | C1b, C8, C12, C18 |
-| 18 | Event pages | `page` on up to 5 pages for single events, the ones a visitor opens from the events list (not sponsor or thank-you pages); `fetch` any `.ics` link | C16, C17 |
-| 19 | Site search | Only if a search box exists. Find its results address in the box's form or link (WordPress uses `<site>/?s=<term>`; other builders differ), then `page <results address with term> --name search_<n>` for a program name, a common word, a misspelling and nonsense text. No search box: skip and record it for C26a. | C26a |
+| Row | Collects | Feeds tests |
+|---|---|---|
+| 1 | Scanner crawl (squirrelscan, if installed) | C25a, C42b, C46b |
+| 2 | Each key page, desktop and phone | most tests, C56a, C56b |
+| 3 | Tablet, 320 px and 200% zoom for home, donate, contact, programs | C30a, C35a |
+| 4 | Every menu destination | C25b |
+| 5 | A missing page | C25c |
+| 6 | The site's `http://` address (must end on https) | C46a |
+| 7 | Accessibility scan: key pages; phone for home, donate, contact | C33a, C35a |
+| 8 | Keyboard: home, contact, volunteer | C34a |
+| 9 | Phone and tablet menu | C30b |
+| 10 | Forms: volunteer, contact, programs, events, home (fake data, never submitted) | C8, C12, C18, C21, C23, C45 |
+| 11 | Links on each key page | C25a, C39b, C42c |
+| 12 | robots.txt and sitemaps | C42b |
+| 13 | Lighthouse: home 3 runs, donate, contact, programs 1 run; mobile and desktop | C36a, C36b, C42d |
+| 14 | Real-visitor speed (PageSpeed Insights) | C37a |
+| 15 | Slow connection: home, donate | C38a |
+| 16 | Firefox and Edge: home, donate, contact, programs | C32a |
+| 17 | First screen of each outside form (never clicks) | C1b, C8, C12, C18 |
+| 18 | Event pages, and their calendar files | C16, C17 |
+| 19 | Site search, 4 terms | C26a |
+| 20 | Page types: one sample page per type, desktop and phone (`inventory`) | C25b, C30a, C39a, C42a, C46b |
+| 21 | Software versions (`versions`) | C55a |
 
-Skip a row only when its page does not exist (for example, no events page). Write "skipped: no events page" in the log.
+## When it finishes
+1. **Read `collection-log.md`.**
+2. **Tool errors:** rerun those rows once, for example `collect --out <audit folder> --rows 7,13`. If they fail again, leave the Tool error; phase 3 records it.
+3. **Robot check on an outside form** (row 17 says "a person checks this form"):
+   - Permission yes: tell the user, then run `firstscreen <url> --visible --name outside_<name> --out <audit folder>` once.
+   - Permission no: leave it. Phase 3 makes it a person check.
+4. **Page types:** read `data/inventory.json` and write under `## Page types` in `audit-state.md` how many pages and types were found and which pages were sampled.
 
-**Done when** every row has an entry in the Collection log: `ok`, `Tool error: <message>` or `skipped: <reason>`. Then set Phase to 3.
+**Done when** every row in the table has at least one line in `collection-log.md` (`ok`, `Tool error` or `skipped`), the Tool errors were retried once, and Phase is set to 3.

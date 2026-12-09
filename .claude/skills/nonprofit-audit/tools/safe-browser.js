@@ -18,6 +18,9 @@
 //   firstscreen <url> [--visible]         first screen of an outside form (donation, tickets). Never clicks.
 //   lh <url> [--preset mobile|desktop] [--runs 3]   Lighthouse (loads the page only); prints main-content time, layout shift, scores, causes
 //   psi <url>                             real-visitor speed from PageSpeed Insights (set PSI_API_KEY to avoid quota errors)
+//   versions <url> [--name n]             platform, theme, plugin and JavaScript library versions vs the latest public release
+//   inventory <home>                      page list from sitemap, links and scanner; one sample page per page type (respects robots.txt)
+//   collect --out <audit> [--rows 2,7]    phase 2 in one go: self-test, then every collection command listed in key-pages.json
 //   checklist --out <audit>               no browser: checks the phase 3 files and writes review-checklist.md; prints any problems
 const fs = require('fs');
 const path = require('path');
@@ -144,10 +147,62 @@ const FACTS = () => {
       return { generator: [...document.querySelectorAll('meta[name="generator"]')].map((m) => m.content).slice(0, 3), builderFromGenerator: fromGen,
       plugins: [...new Set([...h.matchAll(/wp-content\/plugins\/([a-z0-9-]+)\//g)].map((m) => m[1]))].slice(0, 15), themes: [...new Set([...h.matchAll(/wp-content\/themes\/([a-z0-9-]+)\//g)].map((m) => m[1]))],
       builder: fromGen || (/thrive-visual-editor|tve_editor|tcb-/.test(h) ? 'Thrive Architect' : /elementor/.test(h) ? 'Elementor' : /et_pb_/.test(h) ? 'Divi' : /static\.wixstatic\.com/.test(h) ? 'Wix' : /squarespace/i.test(h) ? 'Squarespace' : /wp-block-/.test(h) ? 'WordPress block editor' : null) }; })(),
+    // C56a: footer copyright year and dates shown on the page.
+    copyrightYears: [...text.matchAll(/(?:©|\bcopyright\b)[^0-9\n]{0,20}((?:19|20)\d{2})(?:\s*[-–—]\s*((?:19|20)\d{2}))?/gi)].map((m) => +(m[2] || m[1])),
+    dates: (() => {
+      const out = [...document.querySelectorAll('time[datetime]')].map((t) => t.getAttribute('datetime'));
+      for (const m of document.querySelectorAll('meta[property="article:published_time"], meta[property="article:modified_time"]')) out.push(m.content);
+      const M = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
+      for (const m of text.matchAll(new RegExp(`\\b(?:${M})\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+(?:19|20)\\d{2}\\b|\\b\\d{1,2}\\s+(?:${M})\\.?,?\\s+(?:19|20)\\d{2}\\b|\\b(?:19|20)\\d{2}-\\d{2}-\\d{2}\\b`, 'gi'))) out.push(m[0]);
+      return out.slice(0, 80);
+    })(),
+    // C56b: paragraphs and list items of the main content (menus, header and footer left out).
+    readingText: (() => {
+      const root = document.querySelector('main, [role=main]') || document.body; if (!root) return '';
+      // Leave out text inside a header, menu or footer, looking only at wrappers below the content root (page builders put these words on outer wrappers).
+      const chrome = (e) => { for (let n = e.parentElement; n && n !== root; n = n.parentElement) { if (/^(HEADER|NAV|FOOTER)$/.test(n.tagName) || /^(navigation|banner|contentinfo)$/.test(n.getAttribute('role') || '')) return true;
+        if (`${n.id} ${typeof n.className === 'string' ? n.className : ''}`.split(/\s+/).some((t) => /(^|[-_])(menu|nav|navbar|navigation|footer|header)([-_]|$)/i.test(t))) return true; } return false; };
+      return [...root.querySelectorAll('p, li')].filter((e) => vis(e) && !e.querySelector('p') && !chrome(e))
+        .map((e) => e.innerText.replace(/\s+/g, ' ').trim()).filter((s) => s.split(' ').length >= 8).join('\n').slice(0, 15000);
+    })(),
+    // C55a: versions the page itself reveals. Only what the page already loaded; nothing extra is requested.
+    software: (() => {
+      const urls = [...document.querySelectorAll('script[src], link[rel="stylesheet"][href]')].map((e) => e.src || e.href);
+      const ver = (u) => { try { return new URL(u).searchParams.get('ver'); } catch { return null; } };
+      const gen = [...document.querySelectorAll('meta[name="generator"]')].map((m) => m.content).join(' ');
+      const coreFile = urls.map((u) => u.match(/wp-includes\/(?:css\/dist\/block-library\/style(?:\.min)?\.css|js\/wp-emoji-release\.min\.js)\?ver=(\d+(?:\.\d+)+)/)).find(Boolean);
+      const wordpressCore = (gen.match(/WordPress\s+(\d+(?:\.\d+)+)/i) || [])[1] || (coreFile && coreFile[1]) || null;
+      const wordpress = {};
+      for (const u of urls) { const m = u.match(/wp-content\/(plugins|themes)\/([a-z0-9_-]+)\//i); const v = ver(u); if (m && v && /^\d+(\.\d+)+$/.test(v) && !wordpress[`${m[1]}/${m[2]}`]) wordpress[`${m[1]}/${m[2]}`] = v; }
+      const w = window; const libraries = {};
+      try { if (w.jQuery && w.jQuery.fn && w.jQuery.fn.jquery) { libraries.jquery = w.jQuery.fn.jquery; if (w.jQuery.migrateVersion) libraries['jquery-migrate'] = w.jQuery.migrateVersion; if (w.jQuery.ui && w.jQuery.ui.version) libraries['jquery-ui'] = w.jQuery.ui.version; } } catch {}
+      try { const b = (w.bootstrap && w.bootstrap.Tooltip) || (w.jQuery && w.jQuery.fn && w.jQuery.fn.tooltip && w.jQuery.fn.tooltip.Constructor); if (b && b.VERSION) libraries.bootstrap = b.VERSION; } catch {}
+      try { if (w.Vue && w.Vue.version) libraries.vue = w.Vue.version; if (w.moment && w.moment.version) libraries.moment = w.moment.version; if (w.lodash && w.lodash.VERSION) libraries.lodash = w.lodash.VERSION; if (w._ && w._.VERSION && w._ !== w.lodash) libraries[w._.cloneDeep ? 'lodash' : 'underscore'] = w._.VERSION; } catch {}
+      // Libraries WordPress ships in wp-includes are updated with WordPress, not on their own.
+      const shipped = { jquery: /wp-includes\/js\/jquery\/jquery(\.min)?\.js/, 'jquery-migrate': /wp-includes\/js\/jquery\/jquery-migrate/, 'jquery-ui': /wp-includes\/js\/jquery\/ui\//, underscore: /wp-includes\/js\/underscore/, moment: /wp-includes\/js\/dist\/vendor\/moment/, lodash: /wp-includes\/js\/dist\/vendor\/lodash/ };
+      const comesWithWordPress = Object.keys(libraries).filter((k) => shipped[k] && urls.some((u) => shipped[k].test(u)));
+      return { wordpressCore, wordpress, libraries, comesWithWordPress };
+    })(),
     links: [...new Set([...document.querySelectorAll('a[href]')].map((a) => a.href))].slice(0, 300),
     text: text.slice(0, 12000),
   };
 };
+
+// ---------------- content measures (C56a, C56b) ----------------
+function newestPastDate(dates) {
+  const now = Date.now() + 86400000;
+  const t = (dates || []).map((d) => Date.parse(String(d).replace(/(\d)(st|nd|rd|th)\b/i, '$1').replace(/\bsept\b/i, 'Sep').replace(/\./g, ''))).filter((x) => x && x <= now && x > Date.parse('1995-01-01'));
+  return t.length ? new Date(Math.max(...t)).toISOString().slice(0, 10) : null;
+}
+function readingLevel(text, lang) {
+  if (lang && !/^en/i.test(lang)) return { grade: null, words: 0, note: `page language is "${lang}"; reading level is measured for English only` };
+  const words = String(text || '').match(/[A-Za-z][A-Za-z'’-]*/g) || [];
+  if (words.length < 100) return { grade: null, words: words.length, note: 'fewer than 100 words of main text' };
+  const sentences = String(text).split(/[.!?]+(?=\s|$)|\n+/).filter((s) => /[A-Za-z]/.test(s)).length || 1;
+  const syl = (w) => { w = w.toLowerCase().replace(/[^a-z]/g, ''); if (w.length <= 3) return 1; w = w.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, '').replace(/^y/, ''); const m = w.match(/[aeiouy]{1,2}/g); return m ? m.length : 1; };
+  const syllables = words.reduce((a, w) => a + syl(w), 0);
+  return { grade: +(0.39 * words.length / sentences + 11.8 * syllables / words.length - 15.59).toFixed(1), words: words.length };
+}
 
 async function cmdPage() {
   const b = await openBrowser(); const ctx = await newCtx(b); const p = await ctx.newPage();
@@ -166,8 +221,9 @@ async function cmdPage() {
   const full = { url, finalUrl: p.url(), status: resp && resp.status(), headers: resp ? await resp.allHeaders() : {}, loadSeconds: (Date.now() - t0) / 1000, viewport: vpName, browser: opt('--browser', 'chrome'),
     errors: [...new Set(errors)].slice(0, 15), insecureRequests: [...new Set(requests.filter((u) => u.startsWith('http://')))].slice(0, 10), emailLikeUrls, cookies: cookies.map((c) => c.domain),
     ...facts, evidence: [path.basename(shotPath('screen')), path.basename(shotPath('full'))] };
+  full.content = { copyrightYear: (facts.copyrightYears || []).length ? Math.max(...facts.copyrightYears) : null, newestDate: newestPastDate(facts.dates), reading: readingLevel(facts.readingText, facts.lang) };
   await b.close();
-  const { text, links, ...rest } = full;
+  const { text, links, readingText, dates, copyrightYears, ...rest } = full;
   finish(full, { ...rest, headers: undefined, text: (text || '').slice(0, 600), links: (links || []).length });
 }
 
@@ -342,6 +398,214 @@ async function cmdPsi() {
   finish(r, r);
 }
 
+// ---------- versions (C55a): read versions from the page, compare with public release data (WordPress.org, npm) ----------
+// The audited site only sees one normal page load; the lookups go to WordPress.org and the npm registry.
+const isNewer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
+async function getJson(u) { try { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); return r.ok ? await r.json() : null; } catch { return null; } }
+async function cmdVersions() {
+  const b = await openBrowser(); const ctx = await newCtx(b); const p = await ctx.newPage();
+  await p.goto(url, { waitUntil: 'load', timeout: 60000 }).catch(() => {}); await p.waitForTimeout(2000);
+  const facts = await p.evaluate(FACTS).catch(() => ({})); await b.close();
+  const sw = facts.software || { wordpressCore: null, wordpress: {}, libraries: {} }; const clues = facts.platformClues || {};
+  const platform = clues.builderFromGenerator || clues.builder || (sw.wordpressCore || Object.keys(sw.wordpress).length ? 'WordPress' : null);
+  const items = [];
+  const add = (kind, name, found, latest, whyUnknown) => {
+    const status = !latest ? 'unknown' : isNewer(latest, found) ? 'old' : isNewer(found, latest) ? 'unknown' : 'current';
+    const note = status !== 'unknown' ? undefined : latest ? 'the version on the site is newer than the public release; cannot compare' : whyUnknown || 'no public release found';
+    items.push({ kind, name, found, latest: latest || null, status, note });
+  };
+  if (sw.wordpressCore) { const j = await getJson('https://api.wordpress.org/core/version-check/1.7/'); add('platform', 'WordPress', sw.wordpressCore, j && j.offers && j.offers[0] && j.offers[0].current); }
+  for (const [k, v] of Object.entries(sw.wordpress)) {
+    const [type, slug] = k.split('/'); const kind = type === 'plugins' ? 'plugin' : 'theme';
+    // WordPress stamps its own version on files that do not give one, so that number says nothing about the plugin.
+    if (v === sw.wordpressCore) { add(kind, slug, v, null, 'the file carries the WordPress version, not its own'); continue; }
+    const j = await getJson(kind === 'plugin' ? `https://api.wordpress.org/plugins/info/1.2/?action=plugin_information&request[slug]=${slug}&request[fields][sections]=0` : `https://api.wordpress.org/themes/info/1.2/?action=theme_information&request[slug]=${slug}`);
+    add(kind, slug, v, j && !j.error && j.version, 'not in the WordPress.org directory (paid, custom or child theme)');
+  }
+  const managed = /^(Wix|Squarespace)$/.test(platform || '');
+  const shipped = sw.comesWithWordPress || [];
+  // On Wix and Squarespace the libraries belong to the platform, which updates them.
+  if (!managed) for (const [lib, v] of Object.entries(sw.libraries)) { if (shipped.includes(lib)) continue; const j = await getJson(`https://registry.npmjs.org/${lib}/latest`); add('library', lib, v, j && j.version); }
+  const r = { url, platform, platformUpdatesItself: managed, comesWithWordPress: shipped.map((k) => `${k} ${sw.libraries[k]}`),
+    old: items.filter((i) => i.status === 'old').map((i) => `${i.kind} ${i.name} ${i.found} (latest ${i.latest})`),
+    current: items.filter((i) => i.status === 'current').map((i) => `${i.kind} ${i.name} ${i.found}`),
+    unknown: items.filter((i) => i.status === 'unknown').map((i) => `${i.kind} ${i.name}: ${i.note}`),
+    note: 'Versions read from the page code. A plugin or theme file version is usually, not always, the installed version. This is not a security review.' };
+  finish({ ...r, items }, r);
+}
+
+// ---------- inventory: list the site's pages, group them by page type, pick one sample page per type ----------
+function robotsRules(txt) {
+  const rules = []; let applies = false, inGroup = false;
+  for (const raw of String(txt || '').split(/\r?\n/)) {
+    const m = raw.replace(/#.*/, '').trim().match(/^([a-z-]+)\s*:\s*(.*)$/i); if (!m) continue;
+    const k = m[1].toLowerCase(), v = m[2].trim();
+    if (k === 'user-agent') { if (!inGroup) applies = false; inGroup = true; if (v === '*') applies = true; }
+    else { inGroup = false; if (applies && (k === 'disallow' || k === 'allow') && v) rules.push({ allow: k === 'allow', path: v }); }
+  }
+  return rules;
+}
+function robotsAllows(rules, u) {
+  const x = new URL(u); const p = x.pathname + x.search; let best = null;
+  for (const r of rules) {
+    const re = new RegExp('^' + r.path.replace(/[.+?^{}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*'));
+    if (re.test(p) && (!best || r.path.length > best.path.length || (r.path.length === best.path.length && r.allow))) best = r;
+  }
+  return !best || best.allow;
+}
+async function cmdInventory() {
+  const origin = new URL(url).origin; const host = new URL(url).hostname.replace(/^www\./, '');
+  const b = await openBrowser(); const ctx = await newCtx(b);
+  const get = async (u) => { const r = await ctx.request.get(u, { maxRedirects: 5, timeout: 30000, failOnStatusCode: false }).catch(() => null); await new Promise((s) => setTimeout(s, 300)); return r && r.ok() ? (await r.text()).slice(0, 5e6) : null; };
+  const found = new Map(); // page address -> sitemap label (or null)
+  const keep = (u, label) => { try { const x = new URL(u.trim()); x.hash = ''; x.search = ''; if (x.hostname.replace(/^www\./, '') !== host || !/^https?:$/.test(x.protocol)) return;
+    if (/\.(pdf|docx?|xlsx?|pptx?|jpe?g|png|gif|webp|svg|mp4|mp3|zip|xml|ics|txt|css|js)$/i.test(x.pathname) || /\/(wp-admin|wp-json|wp-content|wp-includes|feed|xmlrpc)/i.test(x.pathname)) return;
+    // Never sample shopping, account or login pages, nor author pages (their addresses carry people's user names).
+    if (/\/(cart|checkout|basket|account|my-account|login|log-in|signin|sign-in|signup|sign-up|register|wp-login\.php|author|members?)(\/|$)/i.test(x.pathname)) return;
+    if (!found.has(x.href)) found.set(x.href, label); } catch {} };
+  // 1. Sitemaps named in robots.txt (or the usual addresses), following one sitemap index level.
+  const robotsTxt = (await get(origin + '/robots.txt')) || ''; const rules = robotsRules(robotsTxt);
+  const maps = [...robotsTxt.matchAll(/^\s*sitemap:\s*(\S+)/gim)].map((m) => m[1]); if (!maps.length) { const base = url.replace(/\/$/, ''); maps.push(base + '/sitemap.xml', base + '/sitemap_index.xml'); }
+  const seen = new Set(), sitemapsRead = [];
+  for (let i = 0; i < maps.length && seen.size < 30; i++) {
+    if (seen.has(maps[i])) continue; seen.add(maps[i]);
+    const xml = await get(maps[i]); if (!xml) continue; sitemapsRead.push(maps[i]);
+    const locs = [...xml.matchAll(/<loc>\s*(?:<!\[CDATA\[)?\s*([^<\]\s]+)/gi)].map((m) => m[1].replace(/&amp;/g, '&'));
+    if (/<sitemapindex/i.test(xml)) { maps.push(...locs.filter((l) => !/image|video|users|author/i.test(l))); continue; }
+    // "post-sitemap.xml" (Yoast) -> post; "wp-sitemap-posts-page-1.xml" (WordPress) -> posts-page; "pages-sitemap.xml" (Wix) -> pages
+    const label = path.basename(new URL(maps[i]).pathname).replace(/\.xml$/i, '').replace(/^wp-sitemap-/i, '').replace(/[-_]?sitemap\d*$/i, '').replace(/-\d+$/, '');
+    for (const l of locs.slice(0, 3000)) keep(l, label || null);
+  }
+  // 2. Links on the home page. 3. Pages the scanner crawled, if it ran.
+  const p = await ctx.newPage(); await p.goto(url, { waitUntil: 'load', timeout: 60000 }).catch(() => {}); await p.waitForTimeout(1500);
+  for (const l of await p.evaluate(() => [...document.querySelectorAll('a[href]')].map((a) => a.href)).catch(() => [])) keep(l, null);
+  await b.close();
+  const scan = path.join(OUT, 'scanner.json'); if (fs.existsSync(scan)) for (const m of fs.readFileSync(scan, 'utf8').matchAll(/https?:\/\/[^\s"'<>\\]+/g)) keep(m[0], null);
+  // Group by page type: the sitemap's name when the site splits its sitemap by type, otherwise the address pattern.
+  const typeOf = (u, label) => { if (label) return `sitemap: ${label}`; const s = new URL(u).pathname.split('/').filter(Boolean);
+    return s.length === 1 ? 'top-level page' : /^(19|20)\d{2}$/.test(s[0]) ? 'dated post' : `/${s[0]}/… (${s.length} levels)`; };
+  const norm = (u) => { try { const x = new URL(u); x.hash = ''; x.search = ''; return x.href.replace(/\/$/, ''); } catch { return u; } };
+  const kpFile = path.join(OUT, 'key-pages.json'); const kp = fs.existsSync(kpFile) ? JSON.parse(fs.readFileSync(kpFile, 'utf8')) : {};
+  const covered = new Set([...Object.values(kp.keyPages || {}), ...(kp.menuPages || [])].filter(Boolean).map(norm));
+  const groups = {}; let skippedByRobots = 0;
+  for (const [u, label] of found) {
+    if (new URL(u).pathname === '/') continue;
+    const t = typeOf(u, label); const g = (groups[t] = groups[t] || { type: t, pages: 0, allowed: [] }); g.pages++;
+    if (robotsAllows(rules, u)) g.allowed.push(u); else skippedByRobots++;
+  }
+  const max = Number(opt('--max', '15')); let n = 0;
+  const types = Object.values(groups).sort((a, z) => z.pages - a.pages).map((g) => {
+    const sample = g.allowed.find((u) => !covered.has(norm(u)));
+    if (!sample) return { type: g.type, pages: g.pages, sample: null, why: g.allowed.length ? 'only key or menu pages, already checked' : 'robots.txt asks tools not to visit' };
+    if (n >= max) return { type: g.type, pages: g.pages, sample: null, why: `over the limit of ${max} page types` };
+    return { type: g.type, pages: g.pages, sample, sampleName: `sample_${++n}` };
+  });
+  const r = { url, sitemaps: sitemapsRead, robotsRulesForAllTools: rules.length, pagesFound: found.size, skippedByRobots, pageTypes: types.length,
+    sampled: types.filter((t) => t.sampleName).map((t) => `${t.sampleName}: ${t.type}, ${t.pages} pages: ${t.sample}`) };
+  fs.writeFileSync(path.join(OUT, 'data', 'inventory.json'), JSON.stringify({ ...r, types }, null, 1));
+  console.log(redact(JSON.stringify({ ...r, data: 'data/inventory.json' })));
+}
+
+// ---------- collect: phase 2 in one go. Reads key-pages.json, writes collection-log.md ----------
+// Every row runs this same file as a separate process, so every page visit stays behind the safety lock.
+async function cmdCollect() {
+  const { spawnSync } = require('child_process');
+  const kpFile = path.join(OUT, 'key-pages.json');
+  if (!fs.existsSync(kpFile)) { console.error(`No key-pages.json in ${OUT}. Phase 1 writes it.`); process.exit(2); }
+  const kp = JSON.parse(fs.readFileSync(kpFile, 'utf8')); const K = kp.keyPages || {};
+  if (!K.home) { console.error('key-pages.json has no keyPages.home'); process.exit(2); }
+  const only = opt('--rows', null); const want = (row) => !only || only.split(',').map(Number).includes(row);
+  const logFile = path.join(OUT, 'collection-log.md'); const counts = { ok: 0, 'Tool error': 0, skipped: 0 };
+  if (!fs.existsSync(logFile)) fs.writeFileSync(logFile, '# Collection log\n');
+  fs.appendFileSync(logFile, `\n## Run ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC${only ? `, rows ${only}` : ''}\n\n`);
+  const log = (row, what, result) => { const line = `- Row ${row} · ${what}: ${result}`; fs.appendFileSync(logFile, line + '\n'); console.log(line); const k = Object.keys(counts).find((c) => result.startsWith(c)); if (k) counts[k]++; };
+  const sleep = (ms) => new Promise((s) => setTimeout(s, ms));
+  const lastJson = (s) => { const l = String(s || '').trim().split('\n').reverse().find((x) => x.startsWith('{')); try { return l ? JSON.parse(l) : null; } catch { return null; } };
+  // Run one command; on 429 (too many requests) wait a minute, on another failure wait 5 s; try once more, then record a Tool error.
+  const run = async (row, args) => {
+    for (let attempt = 1; ; attempt++) {
+      const r = spawnSync(process.execPath, [__filename, ...args, '--out', OUT], { encoding: 'utf8', timeout: 15 * 60000, maxBuffer: 64 * 1024 * 1024 });
+      const j = lastJson(r.stdout);
+      const tooMany = !!j && j.status === 429;
+      const failed = r.status !== 0 || tooMany || (j && (j.error || j.runs === 0));
+      if (!failed) { log(row, args.join(' '), 'ok'); return j; }
+      if (attempt === 2) { log(row, args.join(' '), `Tool error: ${tooMany ? '429 too many requests, also after waiting a minute' : String((j && j.error) || (j && j.runs === 0 && 'Lighthouse produced no result') || r.stderr || r.error || 'no output').trim().split('\n').pop().slice(0, 160)}`); return j; }
+      await sleep(tooMany ? 60000 : 5000);
+    }
+  };
+  const KEYS = ['home', 'donate', 'volunteer', 'programs', 'events', 'contact', 'about', 'news'];
+  const pages = (keys) => keys.filter((k) => K[k]).map((k) => [k, K[k]]);
+  const skipMissing = (row, keys, what) => keys.filter((k) => !K[k]).forEach((k) => log(row, `${what} ${k}`, `skipped: no ${k} page`));
+  const FOUR = ['home', 'donate', 'contact', 'programs'];
+  const origin = new URL(K.home).origin; const base = (kp.site || K.home).replace(/\/$/, ''); // a free Wix site lives under a path
+
+  const st = spawnSync(process.execPath, [__filename, 'selftest', '--out', OUT], { encoding: 'utf8', timeout: 120000 });
+  if (!/SAFETY LOCK OK/.test(st.stdout || '')) { log(0, 'selftest', 'SAFETY LOCK FAILED: nothing was collected'); console.log(st.stdout || '', st.stderr || ''); process.exit(1); }
+  log(0, 'selftest', 'SAFETY LOCK OK');
+
+  if (want(1)) {
+    const q = (s) => `"${s}"`; const sh = (c, min) => spawnSync(c, { shell: true, encoding: 'utf8', timeout: min * 60000 });
+    if (sh('squirrel --version', 1).status !== 0) log(1, 'squirrelscan', 'skipped: squirrelscan not installed');
+    else {
+      const a = sh(`squirrel audit ${q(K.home)} --offline -m 100 -f json -o ${q(path.join(OUT, 'scanner.json'))} -y`, 30);
+      const c = a.status === 0 ? sh(`squirrel report -i ${q(path.join(OUT, 'scanner.json'))} -f llm -o ${q(path.join(OUT, 'scanner_llm.txt'))}`, 5) : a;
+      log(1, 'squirrel audit and report', c.status === 0 ? 'ok' : `Tool error: ${String(c.stderr || c.stdout || 'no output').trim().split('\n').pop().slice(0, 160)}`);
+    }
+  }
+  if (want(2)) { for (const [k, u] of pages(KEYS)) for (const vp of ['desktop', 'phone']) await run(2, ['page', u, '--vp', vp, '--name', k]); skipMissing(2, KEYS, 'page'); }
+  if (want(3)) { for (const [k, u] of pages(FOUR)) for (const vp of ['tablet', 'reflow320', 'zoom200']) await run(3, ['page', u, '--vp', vp, '--name', k]); skipMissing(3, FOUR, 'page'); }
+  if (want(4)) {
+    const done = new Set(Object.values(K).filter(Boolean));
+    for (const u of kp.menuPages || []) { if (done.has(u)) { log(4, `page ${u}`, 'skipped: already a key page'); continue; } done.add(u); await run(4, ['page', u]); }
+    if (!(kp.menuPages || []).length) log(4, 'menu pages', 'skipped: no menu pages listed');
+  }
+  if (want(5)) await run(5, ['page', base + '/this-page-does-not-exist-audit-check/', '--name', 'missing_page']);
+  if (want(6)) await run(6, ['page', `http://${new URL(K.home).host}/`, '--name', 'http_home']);
+  if (want(7)) { for (const [k, u] of pages(KEYS)) await run(7, ['axe', u, '--name', k]); for (const [k, u] of pages(['home', 'donate', 'contact'])) await run(7, ['axe', u, '--vp', 'phone', '--name', k]); }
+  if (want(8)) { const ks = ['home', 'contact', 'volunteer']; for (const [k, u] of pages(ks)) await run(8, ['keyboard', u, '--name', k]); skipMissing(8, ks, 'keyboard'); }
+  if (want(9)) for (const vp of ['phone', 'tablet']) await run(9, ['menu', K.home, '--vp', vp, '--name', 'home']);
+  if (want(10)) { const ks = ['volunteer', 'contact', 'programs', 'events', 'home']; for (const [k, u] of pages(ks)) await run(10, ['forms', u, '--name', k]); skipMissing(10, ks, 'forms'); }
+  if (want(11)) for (const [k, u] of pages(KEYS)) await run(11, ['links', u, '--name', k]);
+  if (want(12)) {
+    await run(12, ['fetch', origin + '/robots.txt', '--name', 'robots']);
+    let body = ''; try { body = JSON.parse(fs.readFileSync(path.join(OUT, 'data', 'robots-fetch-desktop.json'), 'utf8')).body || ''; } catch {}
+    const maps = [...body.matchAll(/^\s*sitemap:\s*(\S+)/gim)].map((m) => m[1]).slice(0, 5); let i = 0;
+    for (const sm of maps.length ? maps : [base + '/sitemap.xml']) await run(12, ['fetch', sm, '--name', `sitemap_${++i}`]);
+  }
+  if (want(13)) {
+    for (const preset of ['mobile', 'desktop']) await run(13, ['lh', K.home, '--preset', preset, '--runs', '3', '--name', 'home']);
+    for (const [k, u] of pages(['donate', 'contact', 'programs'])) for (const preset of ['mobile', 'desktop']) await run(13, ['lh', u, '--preset', preset, '--runs', '1', '--name', k]);
+  }
+  if (want(14)) await run(14, ['psi', K.home, '--name', 'home']);
+  if (want(15)) { for (const [k, u] of pages(['home', 'donate'])) await run(15, ['slow', u, '--name', k]); skipMissing(15, ['donate'], 'slow'); }
+  if (want(16)) for (const [k, u] of pages(FOUR)) { await run(16, ['page', u, '--browser', 'firefox', '--name', `${k}_firefox`]); await run(16, ['page', u, '--browser', 'msedge', '--name', `${k}_edge`]); }
+  if (want(17)) {
+    for (const f of kp.outsideForms || []) { const j = await run(17, ['firstscreen', f.url, '--name', `outside_${safeName(f.name)}`]); if (j && j.robotCheck) log(17, `robot check on ${f.url}`, 'a person checks this form (a visible-browser retry needs the organization\'s permission)'); }
+    if (!(kp.outsideForms || []).length) log(17, 'outside forms', 'skipped: none listed');
+  }
+  if (want(18)) {
+    let n = 0, ics = 0;
+    for (const u of (kp.eventPages || []).slice(0, 5)) {
+      const nm = `event_${++n}`; await run(18, ['page', u, '--name', nm]);
+      let links = []; try { links = JSON.parse(fs.readFileSync(path.join(OUT, 'data', `${nm}-page-desktop.json`), 'utf8')).links || []; } catch {}
+      const cal = links.find((l) => /\.ics(\?|$)|[?&](ical|outlook-ical)=|format=ical/i.test(l));
+      if (cal && ics < 3) await run(18, ['fetch', cal, '--name', `ics_${++ics}`]);
+    }
+    if (!n) log(18, 'event pages', 'skipped: no event pages listed');
+  }
+  if (want(19)) {
+    if (!kp.searchUrl) log(19, 'site search', 'skipped: no search box');
+    else { let n = 0; for (const t of (kp.searchTerms || []).slice(0, 4)) await run(19, ['page', kp.searchUrl.replace('{term}', encodeURIComponent(t)), '--name', `search_${++n}`]); }
+  }
+  if (want(20)) {
+    await run(20, ['inventory', K.home]);
+    let types = []; try { types = JSON.parse(fs.readFileSync(path.join(OUT, 'data', 'inventory.json'), 'utf8')).types || []; } catch {}
+    for (const t of types.filter((x) => x.sampleName)) for (const vp of ['desktop', 'phone']) await run(20, ['page', t.sample, '--vp', vp, '--name', t.sampleName]);
+  }
+  if (want(21)) await run(21, ['versions', K.home, '--name', 'home']);
+  console.log(JSON.stringify({ done: true, ...counts, log: 'collection-log.md' }));
+}
+
 // ---------- checklist: phase 3 check + review-checklist.md (reads the audit folder only; no browser, no network) ----------
 function readCsv(file) {
   const t = fs.readFileSync(file, 'utf8').replace(/^﻿/, '');
@@ -380,7 +644,10 @@ async function cmdChecklist() {
   const isIssue = (r) => r['Result'] === 'Issue' || r['AI draft result'] === 'Issue';
 
   // 1. Phase 3 "Done when" checks
-  if (log.length !== 85) problems.push(`test-log.csv has ${log.length} rows, expected 85`);
+  // The template is the list of tests: every test in it must be in the audit's test log.
+  const expected = readCsv(path.join(__dirname, '..', 'templates', 'test-log.csv')).map((r) => r['Test ID']);
+  if (log.length !== expected.length) problems.push(`test-log.csv has ${log.length} rows, the template has ${expected.length}`);
+  for (const id of expected) if (!log.some((r) => r['Test ID'] === id)) problems.push(`${id}: missing from test-log.csv (copy its row from templates/test-log.csv)`);
   const CHECKED = /^(Tool|AI draft|Volunteer \(pending\)|Not automated|Person review \(.+\).*)$/;
   for (const r of log) {
     const id = r['Test ID'], res = r['Result'], sc = r['Score 1-5'], p = (m) => problems.push(`${id}: ${m}`);
@@ -458,6 +725,9 @@ async function cmdChecklist() {
   if (problems.length) process.exitCode = 1;
 }
 
-const COMMANDS = { lh: cmdLh, psi: cmdPsi, selftest, page: cmdPage, axe: cmdAxe, forms: cmdForms, menu: cmdMenu, keyboard: cmdKeyboard, slow: cmdSlow, links: cmdLinks, fetch: cmdFetch, firstscreen: cmdFirstscreen, checklist: cmdChecklist };
-if (!COMMANDS[cmd] || (!['selftest', 'checklist'].includes(cmd) && !url)) { console.error(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 23).map((l) => l.replace(/^\/\/ ?/, '')).join('\n')); process.exit(2); }
+const COMMANDS = { lh: cmdLh, psi: cmdPsi, selftest, page: cmdPage, axe: cmdAxe, forms: cmdForms, menu: cmdMenu, keyboard: cmdKeyboard, slow: cmdSlow, links: cmdLinks, fetch: cmdFetch, firstscreen: cmdFirstscreen, versions: cmdVersions, inventory: cmdInventory, collect: cmdCollect, checklist: cmdChecklist };
+if (!COMMANDS[cmd] || (!['selftest', 'checklist', 'collect'].includes(cmd) && !url)) {
+  const lines = fs.readFileSync(__filename, 'utf8').split('\n'); const end = lines.findIndex((l, i) => i > 0 && !l.startsWith('//'));
+  console.error(lines.slice(1, end).map((l) => l.replace(/^\/\/ ?/, '')).join('\n')); process.exit(2);
+}
 COMMANDS[cmd]().catch((e) => { console.error('ERROR ' + e.message.slice(0, 200)); process.exit(1); });

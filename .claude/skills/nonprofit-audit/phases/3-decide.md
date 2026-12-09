@@ -1,6 +1,6 @@
 # Phase 3: Decide and draft
 
-Fill `test-log.csv` (85 rows, already in order), then `findings.csv` and `journeys.csv`, then write `review-checklist.md`. Read [../references/checklist.md](../references/checklist.md) for each test's Who, evidence and good result.
+Fill `test-log.csv` (one row per test, already in order), then `findings.csv` and `journeys.csv`, then write `review-checklist.md`. Read [../references/checklist.md](../references/checklist.md) for each test's Who, evidence and good result.
 
 ## Test log, by Who
 - **Tool:** apply the test's rule in [../references/scoring.md](../references/scoring.md). Write:
@@ -48,7 +48,7 @@ A Tool row goes into the person-check section when its Volunteer check is filled
 
 **Done when:**
 - the command prints `"problems": "none"`, which means:
-  - all 85 rows have a Result and an allowed Checked by;
+  - every test in the template has a row with a Result and an allowed Checked by;
   - every row passes the row rules in scoring.md;
   - every AI draft and person check has a Volunteer check;
   - every Issue has a findings row;

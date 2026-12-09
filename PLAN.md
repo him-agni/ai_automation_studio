@@ -31,7 +31,7 @@
    - Phase 1 asks "Permission from the organization: yes / no". No means a practice audit: the report stays in the audit folder.
    - The visible-browser retry for robot checks only with permission; otherwise the test goes to a person.
    - Both rules go in `references/safety.md`.
-6. **Keep the docs in step:** add the new tests to `checklist.md`, `scoring.md` and `templates/test-log.csv`; the validator counts the template's rows; remove "85", "v2" and the per-type counts everywhere; rewrite phases 1 and 2.
+6. **Keep the docs in step:** add the new tests to `checklist.md`, `scoring.md` and `templates/test-log.csv`; the validator counts the template's rows; remove fixed test counts and guide-version wording everywhere; rewrite phases 1 and 2.
 7. **Setup steps for Windows volunteers, in the README:** install Node, Chrome, Git for Windows and Claude Code; clone; `npm install`; self-test; run an audit; share the report only. Add a shared `.claude/settings.json` so the audit's commands don't ask for permission each time.
 8. **Test:** pick 3 nonprofit sites from Google (one each on WordPress, Wix and Squarespace), run full practice audits, and check that each report passes QA.
 

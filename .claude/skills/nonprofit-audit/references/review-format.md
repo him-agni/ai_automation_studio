@@ -55,7 +55,7 @@ For each item, read the decision. Blank means "not reviewed".
   - Owner: "To be decided";
   - Effort: "Unknown";
   - Depends on: "None known";
-  - How to retest: "Repeat test <ID> as the guide describes, on the same page and nearby pages.";
+  - How to retest: "Repeat test <ID> as checklist.md describes, on the same page and nearby pages.";
   - Retest result: "Not retested";
   - Checked by: `Person review (<initials>, <date>)`.
 - **Journeys:** answer, page, device, date, where stopped, note; Checked by `Person review (<initials>, <date>)`.

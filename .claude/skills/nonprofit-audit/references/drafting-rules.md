@@ -1,4 +1,4 @@
-# Drafting rules (the 43 AI draft tests)
+# Drafting rules (the AI draft tests)
 
 A draft is your best judgment from saved evidence. A person approves or changes it in the review.
 
