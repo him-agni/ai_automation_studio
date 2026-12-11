@@ -44,3 +44,10 @@ The other agent's layout; n8n or Zapier; separate prioritizer and fixer agents; 
 - Full audit, phases 1 to 5, on the free Wix site: collect 9 min, test log passed the validator, report passed QA (review skipped). Fixed on the way: home link and http check on sites under a path, street addresses, the C56b grade gap, C38a with no Donate button, and how the report treats unreviewed AI drafts and tool passes.
 - Still to do: full audits of the WordPress and Squarespace sites.
 - Known: PageSpeed real-visitor data (C37a) hits the daily limit without `PSI_API_KEY`.
+
+## Status (2026-12-10)
+- Step 8 done as an eval: 10 full practice audits (Wix, WordPress, Squarespace, GoDaddy, Google Sites and a custom site), every report through QA. The list is `audits/_queue.md`, the cross-site summary `audits/_summary.md`.
+- The tool stayed unchanged during the 10 runs. The 56 weaknesses found (W1-W56) are in `audits/_tool-eval.md`, each with its fix and the re-check on the site that exposed it.
+- Fixes are in `tools/safe-browser.js` and a new `tools/digest.js` (phase 3 reads one digest instead of many data files); phases 1-3, `scoring.md` and `safety.md` (Known limits) are updated.
+- Re-checks corrected 7 of the 10 reports; each correction is noted in that report's section 6.
+- Still open: PageSpeed real-visitor data (C37a) needs `PSI_API_KEY`; robot checks and donation widgets stay person checks.

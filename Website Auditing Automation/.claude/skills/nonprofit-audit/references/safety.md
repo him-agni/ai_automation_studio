@@ -3,9 +3,9 @@
 The audit tests a live website that real people depend on. It must never send anything: no donation, application, registration, sign-up or message. The **safety lock** in `tools/safe-browser.js` enforces this in code; these rules cover everything else.
 
 ## What the safety lock does
-- **Network:** only GET, HEAD and OPTIONS requests leave the browser. A GET that looks like a sign-up (Mailchimp `subscribe-post`, Google Forms `formResponse`, `/subscribe`, `/register`, `/checkout`, or any address carrying an email) is blocked. Live connections (WebSockets) never connect. The page's own background requests (analytics, chat widgets, calendar filters) are blocked too, so some interactive features will not work. That is expected; record those tests as Volunteer.
-- **Actions:** the only clicks are menu toggles. Anything that could submit, pay, sign up or send is refused, as are links to payment or form services and email or phone links. The only keys are Tab, Shift+Tab and Escape; Enter and Space are never pressed.
-- **Forms:** `forms` types fake values into text fields (Test Person, test@example.com, 555-0100, 01/01/2000). It skips card, bank, password and file fields, then reloads the page.
+- **Network:** only GET, HEAD and OPTIONS requests leave the browser. A GET that carries sign-up data (Mailchimp `subscribe-post`, Google Forms `formResponse`, `/subscribe?...`, `/register?...`, `/checkout?...`, or any address carrying an email) is blocked; a plain page address with no query, such as `/subscribe/`, may be read. Every blocked request is listed in the command's data under `safety.blocked`. Live connections (WebSockets) never connect. The page's own background requests (analytics, chat widgets, calendar filters) are blocked too, so some interactive features will not work. That is expected; record those tests as Volunteer.
+- **Actions:** the only clicks are menu toggles and the Close, Dismiss, No thanks or × button of a popup that covers the page (after Escape fails). Anything that could submit, pay, sign up or send is refused, as are links to payment or form services and email or phone links. The only keys are Tab, Shift+Tab and Escape; Enter and Space are never pressed.
+- **Forms:** `forms` types fake values into text fields, chosen from each field's label, type and name (Test Person, not-an-email then test@example.com, 555-0100, 01/01/2000, 00000 for ZIP, Testville for city). It skips card, bank, password and file fields, then reloads the page.
 - **Proof:** `selftest` attempts 7 kinds of submission on a local test page; the test page must receive none.
 
 ## Rules for you
@@ -19,6 +19,14 @@ The audit tests a live website that real people depend on. It must never send an
    - a page warns about data loss;
    - the site asks you to agree to terms;
    - you are unsure whether an action could send something.
+
+## Known limits
+The lock makes some things impossible to test. Record them as person checks; do not work around the lock.
+- **Robot checks and widgets that do not draw:** a Cloudflare or Zeffy robot check, or a donation widget that does not render as a full page (Donorbox opened on its own), leaves the donation steps to a person. `page` sets `robotCheck` and `axe` skips such pages.
+- **Donation widgets drawn in the page** (Donorbox `dbox-widget`): `page` lists them in `donateWidgets`, but `forms` cannot read fields inside them, so their steps are a person check.
+- **Check widgets (Turnstile, reCAPTCHA, hCaptcha):** they need requests the lock blocks, so they may show "Verification failed" in screenshots that a real visitor would not see. `forms` sets `captchaBlockedByLock`; a person checks those forms.
+- **Results loaded by script:** site search and filters that fetch results with a blocked request show a spinner. `safety.blocked` shows what was stopped.
+- **Real-visitor speed (C37a):** PageSpeed Insights without an API key shares a daily quota and usually fails; the Tool error comes with a volunteer check at pagespeed.web.dev.
 
 ## Practice audits (no permission)
 Most audits are on nonprofit sites found online, done without the organization's permission. Phase 1 records `Permission: no (practice audit)`.

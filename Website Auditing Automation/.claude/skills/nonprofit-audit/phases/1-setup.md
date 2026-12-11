@@ -17,7 +17,7 @@
    - `## Platform clues`;
    - `## Page types` (filled in phase 2);
    - `## Open questions`.
-4. **Find the key pages.** Run `page <homepage> --out <audit folder>`. From `menuLinks` and `links`, choose one page for each of these:
+4. **Find the key pages.** Run `page <homepage> --out <audit folder>`, then `inventory <homepage> --out <audit folder>`. Read the page types in `data/inventory.json` before choosing: sitemaps named for events, donations or volunteering often hold pages the menu does not show. From `menuLinks`, `menuTargets`, `links` and the page types, choose one page for each of these:
    - home
    - donate (may be on another site)
    - volunteer
@@ -29,9 +29,9 @@
 
    Also list every page the main menu links to. Run `page` on any key page you need to look at to find the next three items.
 5. **Find what phase 2 needs beyond the key pages:**
-   - **Outside forms:** forms that live on another site, such as donation, tickets, volunteer application or help referral (links to Microsoft Forms, Google Forms, Jotform, Zeffy, Eventbrite and similar).
+   - **Outside forms:** forms that live on another site, such as donation, tickets, volunteer application or help referral (links to Microsoft Forms, Google Forms, Jotform, Zeffy, Eventbrite and similar). Forms embedded in a frame on a key page (`frames` and `donate.inFrames` in the `page` data) are added automatically in phase 2; list only linked ones.
    - **Event pages:** up to 5 pages for single events that a visitor opens from the events list. Leave out sponsor and thank-you pages.
-   - **Site search:** if there is a search box, find its results address in the box's form or link. WordPress uses `<site>/?s=<term>`; other builders differ. Choose 4 search terms: a program name, a common word, a misspelling and nonsense text.
+   - **Site search:** read `search` in the home page data. `resultsUrl` is the results address with `{term}`; use it as `searchUrl`. If `box` is true but `resultsUrl` is null (a search run by a script, common on Wix and Google Sites), or only `searchButton` is true, set `searchUrl` to null and note in Open questions that a person checks search. Choose 4 search terms: a program name, a common word, a misspelling and nonsense text.
 6. **Write `key-pages.json`** in the audit folder. `collect` reads it. Use `null` for a key page that does not exist, and empty lists when there is nothing:
 
    ```json

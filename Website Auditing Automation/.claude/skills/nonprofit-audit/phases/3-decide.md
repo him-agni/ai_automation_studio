@@ -2,6 +2,8 @@
 
 Fill `test-log.csv` (one row per test, already in order), then `findings.csv` and `journeys.csv`, then write `review-checklist.md`. Read [../references/checklist.md](../references/checklist.md) for each test's Who, evidence and good result.
 
+**Start with the digest.** From the audit folder run `node <skill>/tools/digest.js .` It prints, for each Tool test, the measured facts its rule in scoring.md needs, plus the page facts AI drafts need. `digest.js . text home-page-desktop` prints a page's visible text with emails and phone numbers masked. Open single data files only when the digest is not enough.
+
 ## Test log, by Who
 - **Tool:** apply the test's rule in [../references/scoring.md](../references/scoring.md). Write:
   - Result and score;
