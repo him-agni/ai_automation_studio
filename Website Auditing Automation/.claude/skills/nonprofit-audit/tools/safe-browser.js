@@ -164,7 +164,7 @@ const DOM_HELPERS = () => {
 };
 
 const FACTS = (opts, H) => {
-  const { vis, up, isNav, isFooter, menuLinks, overlays } = H();
+  const { vis, up, isNav, isFooter, isContent, menuLinks, overlays } = H();
   const cw = document.documentElement.clientWidth; const text = document.body ? document.body.innerText : '';
   const menu = menuLinks();
   const services = new RegExp(opts.services, 'i');
@@ -172,7 +172,7 @@ const FACTS = (opts, H) => {
   const donate = [...document.querySelectorAll('a, button, [role=button]')].filter((a) => /\b(donate|give)\b/i.test(a.innerText || a.getAttribute('aria-label') || ''));
   const imgs = [...document.querySelectorAll('img')].filter((i) => vis(i) && i.getBoundingClientRect().width > 40);
   // Template, filler and leftover text (W9): builder templates, form-builder defaults, Latin filler, plugin errors.
-  const PH = /(\[\s*(google form link|form link|link here|link|insert[^\]]*|tbd|placeholder|your [^\]]*)\s*\]|lorem ipsum|dolor sit amet|\bdonec\b|\bTBD\b|\bcoming soon\b|this is placeholder text|to change this content|click (here )?to (add|edit) (your own )?text|add your own (text|content)|i'?m a (paragraph|title)|edit this text|insert text here|your company name|how to write your own|purpose of the following template|option 1\s+option 2|first choice\s+second choice|single line text|error: contact form not found|contact-form-7 404|just another wordpress site|hello world!)/gi;
+  const PH = /(\[\s*(google form link|form link|link here|link|insert[^\]]*|tbd|placeholder|your [^\]]*)\s*\]|lorem ipsum|dolor sit amet|\bdonec\b|\bTBD\b|\bcoming soon\b|this is placeholder text|to change this content|click (here )?to (add|edit) (your own )?text|add your own (text|content)|i'?m a (paragraph|title)|edit this text|insert text here|your company name|how to write your own|purpose of the following template|option 1\s+option 2|first choice\s+second choice|single line text|error: contact form not found|contact-form-7 404|just another wordpress site|hello world!|will be (placed|added|organi[sz]ed|posted|listed|shown|displayed|published|shared|available) here|(designed|prepared) for future|under construction|to be added soon)/gi; // R7: unfinished-section wording
   const phAll = [...text.matchAll(PH)].map((m) => text.substr(Math.max(0, m.index - 40), 120).replace(/\s+/g, ' ')).concat(PH.test(document.title) ? ['title: ' + document.title] : []);
   const ph = phAll.length ? { index: 0 } : null;
   return {
@@ -182,8 +182,8 @@ const FACTS = (opts, H) => {
     sidewaysScrollPx: document.documentElement.scrollWidth - cw,
     menuLinks: menu.filter(vis).map((a) => (a.innerText || a.getAttribute('aria-label') || '').trim()).filter(Boolean).slice(0, 40), menuLinksInCode: menu.length,
     menuTargets: menu.filter(vis).map((a) => `${(a.innerText || a.getAttribute('aria-label') || '').trim().slice(0, 30)} -> ${(a.getAttribute('href') || '').slice(0, 80)}${a.target === '_blank' ? ' (new tab)' : ''}`).slice(0, 40),
-    menuItemsNoLink: [...new Set([...document.querySelectorAll('nav li, header li, [role=menubar] [role=menuitem], nav a, header a')].filter((n) => vis(n) && (up(n, isNav) || /^(NAV|HEADER)$/.test((n.parentElement || {}).tagName || '')) && !up(n, isFooter)
-      && !(n.tagName === 'LI' ? n.querySelector('a[href]:not([href="#"]):not([href^="javascript"]), ul, [aria-expanded], [aria-haspopup], button') : (n.getAttribute('href') && !/^(#|javascript:)/i.test(n.getAttribute('href')) && !(n.closest('nav, li, [role=menuitem]') && !/home/i.test(n.innerText || '') && !n.querySelector('img, svg') && n.href.split('#')[0].replace(/\/$/, '') === location.href.split('#')[0].replace(/\/$/, ''))) || n.hasAttribute('aria-expanded') || n.hasAttribute('aria-haspopup') || (n.parentElement && n.parentElement.querySelector('ul')))
+    menuItemsNoLink: [...new Set([...document.querySelectorAll('nav li, header li, [role=menubar] [role=menuitem], nav a, header a')].filter((n) => vis(n) && (up(n, isNav) || /^(NAV|HEADER)$/.test((n.parentElement || {}).tagName || '')) && !up(n, isFooter) && !n.closest('article, #comments, .comments-area') && !up(n, isContent) // R3: post and comment headers are not the menu
+      && !(n.tagName === 'LI' ? n.querySelector('a[href]:not([href="#"]):not([href^="javascript"]), ul, [aria-expanded], [aria-haspopup], button') || /\bcurrent|\bactive/i.test(typeof n.className === 'string' ? n.className : '') || n.querySelector('[aria-current]') : (n.getAttribute('href') && !/^(#|javascript:)/i.test(n.getAttribute('href'))) || n.hasAttribute('aria-current') || n.hasAttribute('aria-expanded') || n.hasAttribute('aria-haspopup') || (n.parentElement && n.parentElement.querySelector('ul')))
       && (n.innerText || '').trim().length > 1 && (n.innerText || '').trim().length < 40 && !/search|menu|close|language|font|text size|^a\s*a$/i.test(n.innerText || '')).map((n) => n.innerText.trim()))].slice(0, 10), // W38: menu items that lead nowhere
     homeLink: (opts.home && [...document.querySelectorAll('a[href]')].some((a) => { try { const n = (u) => { const x = new URL(u); return (x.origin + x.pathname).replace(/\/$/, ''); }; return n(a.href) === n(opts.home); } catch { return false; } })) || (() => { const sitePath = /\.wixsite\.com$/.test(location.hostname) ? '/' + (location.pathname.split('/')[1] || '') : ''; return [...document.querySelectorAll('a[href]')].some((a) => { try { const u = new URL(a.href); return u.origin === location.origin && (u.pathname === '/' || (sitePath && u.pathname.replace(/\/$/, '') === sitePath) || /^home$/i.test((a.innerText || '').trim())); } catch { return false; } }); })(), // a free Wix site's home is /<site>
     // W34: donation widgets drawn as custom elements in the page (Donorbox <dbox-widget>, Givebutter, Fundraise Up), not in a frame.
@@ -191,7 +191,7 @@ const FACTS = (opts, H) => {
     donate: { frames: frames.filter((f) => f.service && /paypal|stripe|zeffy|givebutter|donorbox|classy|bloomerang|kindful|qgiv|networkforgood|givewp|give-|fundraiseup|raisely/i.test(f.src)).map((f) => `${f.host} at ${f.top}px`), visible: donate.filter(vis).length, inFirstScreen: donate.filter((a) => vis(a) && a.getBoundingClientRect().top < innerHeight).length, inCode: donate.length, targets: [...new Set(donate.map((a) => a.getAttribute('href')).filter(Boolean))].slice(0, 5) },
     images: { count: imgs.length, noAlt: imgs.filter((i) => i.getAttribute('alt') === null).length, emptyAlt: imgs.filter((i) => i.getAttribute('alt') === '').length, fileNameAlt: imgs.map((i) => i.getAttribute('alt') || '').filter((a) => /(img_|dsc|screenshot|\.(jpe?g|png))/i.test(a)).slice(0, 5) },
     videos: [...document.querySelectorAll('video, iframe[src*="youtube"], iframe[src*="vimeo"]')].map((v) => ({ src: (v.currentSrc || v.src || '').slice(0, 80), captions: v.tagName === 'VIDEO' ? v.querySelectorAll('track').length : 'check on player' })),
-    motion: { carousels: document.querySelectorAll('[class*="carousel"],[class*="slider"],[class*="swiper"],[class*="slick"]').length, pauseControls: [...document.querySelectorAll('button')].filter((b) => /pause|stop/i.test(b.innerText + (b.getAttribute('aria-label') || ''))).length },
+    motion: { carousels: document.querySelectorAll('[class*="carousel"],[class*="slider"],[class*="swiper"],[class*="slick"],[class*="slideshow" i],[aria-roledescription*="carousel" i],[aria-roledescription*="slide" i]').length, pauseControls: [...document.querySelectorAll('button')].filter((b) => /pause|stop/i.test(b.innerText + (b.getAttribute('aria-label') || ''))).length },
     structuredData: [...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => { try { const j = JSON.parse(s.textContent); return [].concat(j['@graph'] || j).map((x) => x['@type']); } catch { return 'invalid'; } }).flat(),
     socialTags: [...document.querySelectorAll('meta[property^="og:"]')].map((m) => m.getAttribute('property')),
     frames, overlays: overlays().map((e) => (e.innerText || e.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 120)),
@@ -200,7 +200,9 @@ const FACTS = (opts, H) => {
     search: (() => { const i = [...document.querySelectorAll('input')].find((x) => x.type === 'search' || /^(s|q|query|search|keywords?)$/i.test(x.name) || /search/i.test(x.placeholder + ' ' + (x.getAttribute('aria-label') || ''))); const btn = [...document.querySelectorAll('a, button, [role=button]')].some((b) => vis(b) && /search/i.test((b.getAttribute('aria-label') || '') + ' ' + (b.innerText || '') + ' ' + (b.title || '')));
       if (!i) return { box: false, searchButton: btn }; const fm = i.closest('form'); let action = location.origin + '/'; try { if (fm && fm.getAttribute('action')) action = new URL(fm.getAttribute('action'), location.href).href; } catch {}
       return { box: true, visible: vis(i), searchButton: btn, method: fm ? fm.method : 'none (handled by script)', param: i.name || null, resultsUrl: i.name ? `${action.split('?')[0]}?${i.name}={term}` : null }; })(),
-    forms: [...document.querySelectorAll('form')].map((f) => ({ fields: f.querySelectorAll('input:not([type=hidden]),select,textarea').length, method: f.method })),
+    // R10: count the fields a visitor sees; a contact form has a message box, a newsletter box usually only names and an email.
+    forms: [...document.querySelectorAll('form')].map((f) => { const all = [...f.querySelectorAll('input:not([type=hidden]),select,textarea')].filter((e) => !['submit', 'button', 'image', 'reset'].includes(e.type)); const v = all.filter(vis);
+      return { fields: v.length, fieldsInCode: all.length, messageBox: v.some((e) => e.tagName === 'TEXTAREA'), email: v.some((e) => e.type === 'email' || /mail/i.test(e.name + ' ' + e.placeholder)), button: ((f.querySelector('button, input[type=submit]') || {}).innerText || (f.querySelector('input[type=submit]') || {}).value || '').trim().slice(0, 40), method: f.method }; }),
     documents: [...document.querySelectorAll('a[href]')].filter((a) => /\.(pdf|docx?)(\?|$)/i.test(a.href)).map((a) => a.href).slice(0, 10),
     privacyLinks: [...new Set([...document.querySelectorAll('a[href]')].filter((a) => /privacy/i.test(a.innerText + a.href)).map((a) => a.href))],
     // W3: any visible notice about cookies, including consent tools drawn in a shadow root (Usercentrics) and notices with only Close.
@@ -218,7 +220,7 @@ const FACTS = (opts, H) => {
     urgentHelpWords: /\b(call(ing)? 911|dial 911|text 988|call 988|988 (suicide|lifeline)|crisis (line|hotline|text line|center|centre)|emergency (shelter|services|line|number|room|assistance)|in an emergency|in case of emergency|hotline|helpline|call 211|dial 211)\b/i.test(text),
     platformClues: (() => { const h = document.documentElement.outerHTML; const gen = [...document.querySelectorAll('meta[name="generator"]')].map((m) => m.content).join(' ');
       // The site's own generator tag wins over guesses from page code (Wix pages contain words like "elementor").
-      const fromGen = location.hostname === 'sites.google.com' ? 'Google Sites' : /wix/i.test(gen) ? 'Wix' : /squarespace/i.test(gen) ? 'Squarespace' : /go ?daddy|starfield/i.test(gen) ? 'GoDaddy Website Builder' : /weebly/i.test(gen) ? 'Weebly' : /jimdo/i.test(gen) ? 'Jimdo' : /elementor/i.test(gen) ? 'Elementor' : /webflow/i.test(gen) ? 'Webflow' : /drupal/i.test(gen) ? 'Drupal' : /joomla/i.test(gen) ? 'Joomla' : null;
+      const fromGen = location.hostname === 'sites.google.com' ? 'Google Sites' : /wix/i.test(gen) ? 'Wix' : /squarespace/i.test(gen) ? 'Squarespace' : /go ?daddy|starfield/i.test(gen) ? 'GoDaddy Website Builder' : /weebly/i.test(gen) ? 'Weebly' : /jimdo/i.test(gen) ? 'Jimdo' : /elementor/i.test(gen) ? 'Elementor' : /webflow/i.test(gen) ? 'Webflow' : /framer/i.test(gen) ? 'Framer' : /drupal/i.test(gen) ? 'Drupal' : /joomla/i.test(gen) ? 'Joomla' : null;
       return { generator: [...document.querySelectorAll('meta[name="generator"]')].map((m) => m.content).slice(0, 3), builderFromGenerator: fromGen,
       plugins: [...new Set([...h.matchAll(/wp-content\/plugins\/([a-z0-9-]+)\//g)].map((m) => m[1]))].slice(0, 15), themes: [...new Set([...h.matchAll(/wp-content\/themes\/([a-z0-9-]+)\//g)].map((m) => m[1]))],
       builder: fromGen || (/thrive-visual-editor|tve_editor|tcb-/.test(h) ? 'Thrive Architect' : /elementor/.test(h) ? 'Elementor' : /et_pb_/.test(h) ? 'Divi' : /static\.wixstatic\.com/.test(h) ? 'Wix' : /squarespace/i.test(h) ? 'Squarespace' : /wp-block-/.test(h) ? 'WordPress block editor' : null) }; })(),
@@ -336,9 +338,15 @@ async function cmdPage() {
   // W27, W34: frames and images that load only when scrolled into view (Donorbox, Wix embeds). Scroll down once, then back to the top.
   await p.evaluate(async () => { for (let y = 0; y < Math.min(document.body.scrollHeight, 20000); y += innerHeight * 0.8) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 150)); } scrollTo(0, 0); }).catch(() => {});
   await p.waitForTimeout(1500);
+  // R9: the large pictures in the first screen and where they sit, read twice 5 s apart with no input; a change means a slider or motion that moves by itself.
+  const firstScreen = () => p.evaluate(() => [...document.querySelectorAll('img, video, picture, [style*="background-image"]')].filter((e) => { const r = e.getBoundingClientRect(); if (r.width < 150 || r.height < 100 || r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) return false;
+    let op = 1; for (let n = e; n && n !== document.documentElement; n = n.parentElement) { const st = getComputedStyle(n); if (st.visibility === 'hidden' || st.display === 'none') return false; op *= parseFloat(st.opacity); } return op > 0.5; })
+    .map((e) => `${(e.currentSrc || e.src || e.style.backgroundImage || e.tagName).slice(-60)}@${Math.round(e.getBoundingClientRect().left / 20)}`).sort().join('|')).catch(() => null);
+  let changesByItself = null; if (vpName === 'desktop' && opt('--browser', 'chrome') === 'chrome') { const a = await firstScreen(); await p.waitForTimeout(5000); const z = await firstScreen(); changesByItself = a !== null && z !== null ? a !== z : null; }
   const facts = await (async () => { try { return await facts_(p); } catch { await p.waitForTimeout(2000); return facts_(p).catch((e) => ({ error: e.message })); } })();
   // W27, W30, W34: frames are read from the inside: Donate buttons and payment forms in builder embeds (a Wix HTML box holding a PayPal form),
   // and service frames whose iframe tag has no usable src (loaded by script). Form fields carrying an email are reported, never their value.
+  if (facts.motion) facts.motion.firstScreenChangesByItself = changesByItself;
   const frameDonate = []; facts.frameHosts = [];
   for (const fr of p.frames()) {
     if (fr === p.mainFrame()) continue; let host = ''; try { host = new URL(fr.url()).hostname; } catch {}
@@ -518,7 +526,9 @@ async function cmdMenu() {
   const picked = await p.evaluate(helpers((H) => {
     const bad = /cookie|consent|accept|privacy|language|chat|search|close|cart|account|log ?in|sign ?in|donate|give/i;
     const name = (e) => [e.getAttribute('aria-label'), e.innerText, e.title].filter(Boolean).join(' ').trim();
-    const c = [...document.querySelectorAll('button, a, [role=button], [aria-controls], [aria-expanded], [class*="hamburger"], [class*="menu-toggle"], [class*="nav-toggle"], [class*="m-trigger"], [class*="burger"]')].filter((e) => H.vis(e) && !bad.test(name(e)) && !H.up(e, H.isFooter));
+    // R2: a toggle is a small control, never a header or menu bar whose class happens to contain "menu-toggle".
+    const small = (e) => { const r = e.getBoundingClientRect(); return !/^(HEADER|NAV|MAIN|BODY|SECTION|UL|OL)$/.test(e.tagName) && r.width <= 200 && r.height <= 200 && e.querySelectorAll('a[href]').length <= 1; };
+    const c = [...document.querySelectorAll('button, a, [role=button], [aria-controls], [aria-expanded], [class*="hamburger"], [class*="menu-toggle"], [class*="nav-toggle"], [class*="m-trigger"], [class*="burger"]')].filter((e) => H.vis(e) && small(e) && !bad.test(name(e)) && !H.up(e, H.isFooter));
     const menuish = (e) => /\b(menu|navigation|nav)\b/i.test(name(e)) || /hamburger|burger|menu-toggle|nav-toggle|m-trigger|navbar-toggler/i.test(typeof e.className === 'string' ? e.className : '');
     const inHeader = (e) => !!(e.closest('header, nav, [role=banner]') || H.up(e, H.isNav));
     const t = c.find((e) => menuish(e) && inHeader(e)) || c.find(menuish) || c.find((e) => inHeader(e) && (e.hasAttribute('aria-expanded') || e.hasAttribute('aria-controls')) && e.getBoundingClientRect().top < 200);
@@ -568,13 +578,17 @@ async function cmdSlow() {
   await p.addInitScript(() => { window.__cls = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); });
   const cdp = await ctx.newCDPSession(p); await cdp.send('Network.enable');
   await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 400, downloadThroughput: 50000, uploadThroughput: 50000 });
-  const t0 = Date.now(); let ready = null; p.goto(url, { waitUntil: 'commit', timeout: 90000 }).catch(() => {});
+  const t0 = Date.now(); let ready = null, loaded = null; p.on('load', () => { if (loaded === null) loaded = (Date.now() - t0) / 1000; }); p.goto(url, { waitUntil: 'commit', timeout: 90000 }).catch(() => {});
   const usable = async () => { for (const fr of p.frames()) if (await fr.evaluate(() => [...document.querySelectorAll('a,button,[role=button],input[type=submit]')].some((a) => /\b(donate|give)\b/i.test(a.innerText || a.value || a.getAttribute('aria-label') || '') && a.getBoundingClientRect().width > 0)).catch(() => false)) return true; return false; };
   // W41: donation forms in frames (GiveWP) can take over 45 s on a slow phone connection.
   while (Date.now() - t0 < 90000) { await p.waitForTimeout(500); if (await usable()) { ready = (Date.now() - t0) / 1000; break; } }
   await p.waitForTimeout(3000); const cls = await p.evaluate(() => window.__cls || 0).catch(() => 0);
+  // R4: a donation frame showing a robot check has no Give button to time; say so, so the result is not read as "never usable".
+  const robotFrames = []; if (ready === null) for (const fr of p.frames()) { if (fr === p.mainFrame()) continue; let host = ''; try { host = new URL(fr.url()).hostname; } catch {} if (!host || !new RegExp(FORM_SERVICES, 'i').test(fr.url())) continue;
+    const hostOf = (f) => { try { return new URL(f.url()).hostname; } catch { return ''; } }; let top = fr; while (top.parentFrame() && top.parentFrame() !== p.mainFrame()) top = top.parentFrame(); const svc = hostOf(top) || host; // name the frame on the page (the donation service), not the robot check inside it
+    if (await fr.evaluate(() => { const t = document.body ? document.body.innerText : ''; return t.length < 1500 && /verif(y|ication)|are you (a )?human|captcha|checking your browser|just a moment|security check/i.test(t); }).catch(() => false) && !robotFrames.includes(svc)) robotFrames.push(svc); }
   await p.screenshot({ path: shotPath('slow') }).catch(() => {}); await b.close();
-  const r = { url, connection: '~400 kbps, 400 ms latency, phone', donateUsableSeconds: ready, waitedUpToSeconds: 90, ...(ready === null ? { note: 'no visible Donate or Give button within 90 s, in the page or its frames' } : {}), layoutShift: Number(cls.toFixed(3)) }; finish(r, r);
+  const r = { url, connection: '~400 kbps, 400 ms latency, phone', donateUsableSeconds: ready, pageLoadedSeconds: loaded, waitedUpToSeconds: 90, ...(ready === null ? { note: robotFrames.length ? `the donation form frame (${robotFrames.join(', ')}) shows a robot check, so its Give button could not be timed` : 'no visible Donate or Give button within 90 s, in the page or its frames' } : {}), robotCheckFrames: robotFrames.length ? robotFrames : undefined, layoutShift: Number(cls.toFixed(3)) }; finish(r, r);
 }
 
 async function cmdLinks() {
@@ -680,9 +694,9 @@ async function cmdVersions() {
     const j = await getJson(kind === 'plugin' ? `https://api.wordpress.org/plugins/info/1.2/?action=plugin_information&request[slug]=${slug}&request[fields][sections]=0` : `https://api.wordpress.org/themes/info/1.2/?action=theme_information&request[slug]=${slug}`);
     add(kind, slug, v, j && !j.error && j.version, 'not in the WordPress.org directory (paid, custom or child theme)');
   }
-  const managed = /^(Wix|Squarespace|Google Sites|GoDaddy Website Builder|Weebly|Jimdo)$/.test(platform || '');
+  const managed = /^(Wix|Squarespace|Google Sites|GoDaddy Website Builder|Weebly|Jimdo|Framer|Webflow)$/.test(platform || ''); // R8: hosted builders update themselves
   const shipped = sw.comesWithWordPress || [];
-  // On hosted builders (Wix, Squarespace, Google Sites, GoDaddy, Weebly, Jimdo) the libraries belong to the platform, which updates them.
+  // On hosted builders (Wix, Squarespace, Google Sites, GoDaddy, Weebly, Jimdo, Framer, Webflow) the libraries belong to the platform, which updates them.
   if (!managed) for (const [lib, v] of Object.entries(sw.libraries)) { if (shipped.includes(lib)) continue; const j = await getJson(`https://registry.npmjs.org/${lib}/latest`); add('library', lib, v, j && j.version); }
   const r = { url, platform, platformUpdatesItself: managed, comesWithWordPress: shipped.map((k) => `${k} ${sw.libraries[k]}`),
     old: items.filter((i) => i.status === 'old').map((i) => `${i.kind} ${i.name} ${i.found} (latest ${i.latest})`),
@@ -716,7 +730,11 @@ async function cmdInventory() {
   // Where the site starts: a Google Site lives under /<domain>/<site>/, a free Wix site under /<site>.
   const sitePath = (() => { const s = new URL(SITE || url); const seg = s.pathname.split('/').filter(Boolean); return s.hostname === 'sites.google.com' ? '/' + seg.slice(0, 2).join('/') : SITE ? s.pathname.replace(/\/$/, '') : ''; })();
   const b = await openBrowser(); const ctx = await newCtx(b);
-  const get = async (u) => { const r = await ctx.request.get(u, { maxRedirects: 5, timeout: 30000, failOnStatusCode: false }).catch(() => null); await new Promise((s) => setTimeout(s, 300)); return r && r.ok() ? (await r.text()).slice(0, 5e6) : null; };
+  // R1: a sitemap that does not answer is tried again after a pause (30 s after a 429); one that still fails is listed in sitemapsFailed.
+  const sitemapsFailed = [];
+  const get = async (u, failed) => { let r = null; for (let k = 0; k < 2; k++) { r = await ctx.request.get(u, { maxRedirects: 5, timeout: 30000, failOnStatusCode: false }).catch(() => null); await new Promise((s) => setTimeout(s, 300));
+    if (r && r.ok()) return (await r.text()).slice(0, 5e6); if (r && [404, 410].includes(r.status())) break; if (k === 0) await new Promise((s) => setTimeout(s, r && r.status() === 429 ? 30000 : 5000)); }
+    if (failed) failed.push(`${u} (${r ? r.status() : 'no response'})`); return null; };
   const found = new Map(); // page address -> sitemap label (or null)
   const keep = (u, label) => { try { const x = new URL(u.trim().replace(/[),.;:!?\]]+$/, '')); x.hash = ''; if (x.protocol === 'http:' && url.startsWith('https:')) x.protocol = 'https:'; x.search = ''; if (x.hostname.replace(/^www\./, '') !== host || !/^https?:$/.test(x.protocol)) return;
     if (sitePath && !(x.pathname + '/').startsWith(sitePath + '/')) return; // outside the site (a Google image address, another Google Site)
@@ -726,11 +744,11 @@ async function cmdInventory() {
     if (!found.has(x.href)) found.set(x.href, label); } catch {} };
   // 1. Sitemaps named in robots.txt (or the usual addresses), following one sitemap index level.
   const robotsTxt = (await get(origin + '/robots.txt')) || ''; const rules = robotsRules(robotsTxt);
-  const maps = [...robotsTxt.matchAll(/^\s*sitemap:\s*(\S+)/gim)].map((m) => m[1]); if (!maps.length) { const base = url.replace(/\/$/, ''); maps.push(base + '/sitemap.xml', base + '/sitemap_index.xml'); }
+  const maps = [...robotsTxt.matchAll(/^\s*sitemap:\s*(\S+)/gim)].map((m) => m[1]); const guessed = !maps.length; if (guessed) { const base = url.replace(/\/$/, ''); maps.push(base + '/sitemap.xml', base + '/sitemap_index.xml'); }
   const seen = new Set(), sitemapsRead = [];
   for (let i = 0; i < maps.length && seen.size < 30; i++) {
     if (seen.has(maps[i])) continue; seen.add(maps[i]);
-    const xml = await get(maps[i]); if (!xml) continue; sitemapsRead.push(maps[i]);
+    const xml = await get(maps[i], guessed && i < 2 ? null : sitemapsFailed); if (!xml) continue; sitemapsRead.push(maps[i]); // a guessed address that is missing is normal
     const locs = [...xml.matchAll(/<loc>\s*(?:<!\[CDATA\[)?\s*([^<\]\s]+)/gi)].map((m) => m[1].replace(/&amp;/g, '&'));
     if (/<sitemapindex/i.test(xml)) { maps.push(...locs.filter((l) => !/image|video|users|author/i.test(l))); continue; }
     // "post-sitemap.xml" (Yoast) -> post; "wp-sitemap-posts-page-1.xml" (WordPress) -> posts-page; "pages-sitemap.xml" (Wix) -> pages
@@ -768,7 +786,7 @@ async function cmdInventory() {
     if (n >= max) return { type: g.type, pages: g.pages, sample: null, why: `over the limit of ${max} page types` };
     return { type: g.type, pages: g.pages, sample, sampleName: `sample_${++n}` };
   });
-  const r = { url, sitemaps: sitemapsRead, robotsRulesForAllTools: rules.length, pagesFound: found.size, skippedByRobots, pageTypes: types.length,
+  const r = { url, sitemaps: sitemapsRead, ...(sitemapsFailed.length ? { sitemapsFailed, hint: 'a sitemap could not be read; run inventory again before choosing key pages' } : {}), robotsRulesForAllTools: rules.length, pagesFound: found.size, skippedByRobots, pageTypes: types.length,
     sampled: types.filter((t) => t.sampleName).map((t) => `${t.sampleName}: ${t.type}, ${t.pages} pages: ${t.sample}`) };
   fs.writeFileSync(path.join(OUT, 'data', 'inventory.json'), JSON.stringify({ ...r, types }, null, 1));
   console.log(JSON.stringify(redactDeep({ ...r, data: 'data/inventory.json' })));
@@ -837,7 +855,14 @@ async function cmdCollect() {
   }
   if (want(5)) await run(5, ['page', base + '/this-page-does-not-exist-audit-check/', '--name', 'missing_page']);
   // Every key page on the site, not home only. W56: when the browser cannot load the http:// address (Google Sites), a plain fetch shows where the server sends it.
-  if (want(6)) for (const [k, u] of pages(KEYS)) if (/^https:/.test(u) && new URL(u).origin === origin) { const h = u.replace(/^https:/, 'http:'); const j = await run(6, ['page', h, '--name', `http_${k}`]); if (!j || j.error) await run(6, ['fetch', h, '--name', `http_${k}`]); }
+  if (want(6)) {
+    // R5: a browser visit (what visitors get; browsers ask for https) and a plain request (what search engines and old links get).
+    for (const [k, u] of pages(KEYS)) if (/^https:/.test(u) && new URL(u).origin === origin) { const h = u.replace(/^https:/, 'http:'); await run(6, ['page', h, '--name', `http_${k}`]); await run(6, ['fetch', h, '--name', `http_${k}`]); }
+    // R5: up to 3 of the http addresses the scanner says do not redirect, checked the same way, so C46a can settle the scanner's claim.
+    let scan = ''; try { scan = (fs.readFileSync(path.join(OUT, 'scanner_llm.txt'), 'utf8').match(/<rule id="security\/http-to-https"[\s\S]*?<\/rule>/) || [''])[0]; } catch {}
+    const listed = [...new Set(((scan.match(/^\s*Pages \([^)]*\):\s*(.+)$/m) || [])[1] || '').split(/,\s*/).filter((x) => /^http:\/\//.test(x)))].slice(0, 3); let n = 0;
+    for (const h of listed) { await run(6, ['page', h, '--name', `http_scan_${++n}`]); await run(6, ['fetch', h, '--name', `http_scan_${n}`]); }
+  }
   if (want(7)) { for (const [k, u] of pages(KEYS)) await run(7, ['axe', u, '--name', k]); for (const [k, u] of pages(['home', 'donate', 'contact'])) await run(7, ['axe', u, '--vp', 'phone', '--name', k]); }
   if (want(8)) { const ks = ['home', 'contact', 'volunteer']; for (const [k, u] of pages(ks)) await run(8, ['keyboard', u, '--name', k]); skipMissing(8, ks, 'keyboard'); }
   if (want(9)) for (const vp of ['phone', 'tablet']) await run(9, ['menu', K.home, '--vp', vp, '--name', 'home']);

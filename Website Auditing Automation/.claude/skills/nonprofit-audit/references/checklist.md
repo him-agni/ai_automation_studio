@@ -102,7 +102,7 @@
 | C34a | Keyboard and screen reader | Tool | `keyboard` on home, contact, volunteer | Do the main tasks with only a keyboard, up to the final step. | You can see where you are, use every control and never get stuck. |
 | C34b | Keyboard and screen reader | Screen reader | NVDA or VoiceOver by an experienced reviewer; otherwise Not verified | Repeat with NVDA or VoiceOver. Ask an experienced reviewer if needed. | Names, labels, errors and changes are announced in a useful way. |
 | C35a | Easy to see and understand | Tool | `axe` color-contrast + `page --vp reflow320` + `page --vp zoom200` | Check text contrast. Zoom to 200%. Check reflow at a width of 320 CSS pixels (400% zoom on a 1280-pixel screen). | Text can be read. Content and tasks are still usable. |
-| C35b | Easy to see and understand | AI draft | `page` images, videos, motion | Check image descriptions, video captions and ways to pause moving content. | Important information has a text option. Motion can be controlled. |
+| C35b | Easy to see and understand | AI draft | `page` images, videos, motion (`firstScreenChangesByItself` true: the first screen changed within 5 s with no input, such as a slider) | Check image descriptions, video captions and ways to pause moving content. | Important information has a text option. Motion can be controlled. |
 | C35c | Easy to see and understand | AI draft | `page` documents; none = Not applicable | Open important documents and check headings, reading order and selectable text. | Key documents can be read with accessibility tools. |
 
 ## Speed and loading

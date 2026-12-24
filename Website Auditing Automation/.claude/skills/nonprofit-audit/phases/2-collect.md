@@ -22,7 +22,7 @@ The menu, forms and keyboard tests wait 3.5 seconds for timed popups, then close
 | 3 | Tablet, 320 px and 200% zoom for home, donate, contact, programs | C30a, C35a |
 | 4 | Every menu destination | C25b |
 | 5 | A missing page | C25c |
-| 6 | The `http://` address of every key page on the site (must end on https; the browser's automatic https upgrade is turned off) | C46a |
+| 6 | The `http://` address of every key page on the site, and up to 3 that the scanner says do not redirect: once in the browser (its automatic https upgrade is turned off) and once as a plain request | C46a |
 | 7 | Accessibility scan: key pages; phone for home, donate, contact | C33a, C35a |
 | 8 | Keyboard: home, contact, volunteer | C34a |
 | 9 | Phone and tablet menu | C30b |

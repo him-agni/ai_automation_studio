@@ -2,6 +2,8 @@
 
 The problems this studio solves and the skill planned for each. The master rules are in [CLAUDE.md](CLAUDE.md).
 
+This roadmap keeps every idea in one place. It is not a promise to build them all: projects are picked one at a time.
+
 **Layout:** each project is its own folder with its own README, and you run it from inside that folder. The [README](README.md) lists every project.
 
 ## The list

@@ -51,3 +51,9 @@ The other agent's layout; n8n or Zapier; separate prioritizer and fixer agents; 
 - Fixes are in `tools/safe-browser.js` and a new `tools/digest.js` (phase 3 reads one digest instead of many data files); phases 1-3, `scoring.md` and `safety.md` (Known limits) are updated.
 - Re-checks corrected 7 of the 10 reports; each correction is noted in that report's section 6.
 - Still open: PageSpeed real-visitor data (C37a) needs `PSI_API_KEY`; robot checks and donation widgets stay person checks.
+
+## Status (2026-12-23)
+- Rehearsal: 2 more full practice audits with the final tool, on sites outside the eval set (a WordPress site and a Framer site). Both reports passed QA; review skipped.
+- The tool stayed unchanged during the 2 runs. The 11 weaknesses found (R1-R11) are in `audits/_rehearsal-notes.md`, each fixed and re-checked on the site that exposed it.
+- Fixes: `inventory` retries sitemaps and reports any it could not read; `menu` presses a small control, never the header; menu items that link to their own page are no longer flagged; `slow` says when the donation frame shows a robot check; the http check also makes a plain request and checks addresses the scanner flagged; unfinished-section wording, Framer, self-moving sliders and visible form fields are detected. Phases 1-2, `scoring.md`, `checklist.md` and `report-prompt.md` updated.
+- Re-checks corrected both reports; each correction is noted in that report's section 6.

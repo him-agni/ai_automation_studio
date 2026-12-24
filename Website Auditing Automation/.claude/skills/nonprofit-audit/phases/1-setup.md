@@ -17,7 +17,7 @@
    - `## Platform clues`;
    - `## Page types` (filled in phase 2);
    - `## Open questions`.
-4. **Find the key pages.** Run `page <homepage> --out <audit folder>`, then `inventory <homepage> --out <audit folder>`. Read the page types in `data/inventory.json` before choosing: sitemaps named for events, donations or volunteering often hold pages the menu does not show. From `menuLinks`, `menuTargets`, `links` and the page types, choose one page for each of these:
+4. **Find the key pages.** Run `page <homepage> --out <audit folder>`, then `inventory <homepage> --out <audit folder>`. If its output has `sitemapsFailed`, run `inventory` again; if it still fails, note it in Open questions. Read the page types in `data/inventory.json` before choosing: sitemaps named for events, donations or volunteering often hold pages the menu does not show. From `menuLinks`, `menuTargets`, `links` and the page types, choose one page for each of these:
    - home
    - donate (may be on another site)
    - volunteer
@@ -26,6 +26,8 @@
    - contact
    - about
    - news
+
+   A contact page has a contact form only if one of its `forms` has `messageBox` true; a form with only names and an email is a newsletter sign-up.
 
    Also list every page the main menu links to. Run `page` on any key page you need to look at to find the next three items.
 5. **Find what phase 2 needs beyond the key pages:**

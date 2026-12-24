@@ -49,6 +49,7 @@ How to treat them:
 ## Scanner
 - ID "SQ:<rule id>". If you split one rule into separate problems, add -a, -b and so on.
 - A failed or warning result is a lead, not proof of harm. The scanner's severity is not your severity.
+- The scanner reads each page's code as the server sends it, without running scripts. The test log reads the page after scripts run, as visitors and screen readers get it. When they disagree about the page code (language, title, headings, landmarks), say which source saw what and why they can differ.
 - Passes are not findings. Skipped, locked and "not checked" rules are coverage gaps. Information-only checks are not problems unless another source shows one.
 - The scanner's suggested fix is a suggestion. Use it only if it matches the evidence.
 - Respect truncation. If output shows "5 of 100", report 100 as the scanner's count and list only the URLs you can see. Say that the list is incomplete.
